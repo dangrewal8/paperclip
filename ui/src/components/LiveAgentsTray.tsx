@@ -95,7 +95,7 @@ function AgentRunCard({
           className="flex items-baseline gap-1.5 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
         >
           <span className="numeric font-mono shrink-0 text-muted-foreground/80">
-            {issueIdentifier ?? run.issueId.slice(0, 8)}
+            {issueIdentifier ?? run.issueId?.slice(0, 8) ?? "?"}
           </span>
           <span className="truncate">{issueTitle ?? "Open issue"}</span>
         </Link>

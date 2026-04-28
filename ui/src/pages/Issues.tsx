@@ -85,6 +85,7 @@ export function Issues() {
   const priorityFilter = searchParams.get("priority") ?? null;
   const assigneeFilter = searchParams.get("assignee") ?? null;
   const projectFilter = searchParams.get("project") ?? null;
+  const workspaceIdFilter = searchParams.get("workspaceId") ?? null;
   const groupBy = ((): GroupBy => {
     const g = searchParams.get("group");
     if (g === "assignee" || g === "status" || g === "priority" || g === "project") return g;
@@ -159,7 +160,7 @@ export function Issues() {
     ],
     queryFn: () => issuesApi.list(selectedCompanyId!, {
       participantAgentId,
-      workspaceId: workspaceIdFilter,
+      workspaceId: workspaceIdFilter ?? undefined,
       includeRoutineExecutions: true,
       ...(workspaceIdFilter ? { limit: WORKSPACE_FILTER_ISSUE_LIMIT } : {}),
     }),

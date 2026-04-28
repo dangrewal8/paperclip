@@ -117,7 +117,7 @@ function IssueRowImpl({
               >
                 <StatusIcon
                   status={issue.status}
-                  onChange={onChangeStatus}
+                  onChange={onChangeStatus ? (s) => onChangeStatus(s as IssueStatus) : undefined}
                   className={selectedStatusClass}
                 />
               </span>
