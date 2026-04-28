@@ -2700,6 +2700,68 @@ export function heartbeatService(db: Db, options: HeartbeatServiceOptions = {}) 
       .then((rows) => rows[0]);
   }
 
+  // Classify liveness from the run's recorded fields and persist the
+  // resulting state on the row. Called from terminal-run paths after
+  // setRunStatus so panels and the inbox watchdog can distinguish between
+  // "stuck", "plan-only", "useful-output" outcomes. Without this helper the
+  // heartbeat sweep threw `ReferenceError: classifyAndPersistRunLiveness is
+  // not defined` and aborted before the next run in the loop — same merge
+  // artifact class as mergeRunStopMetadataForAgent.
+  async function classifyAndPersistRunLiveness(
+    run: typeof heartbeatRuns.$inferSelect,
+    resultJson?: Record<string, unknown> | null,
+  ): Promise<typeof heartbeatRuns.$inferSelect | null> {
+    const effectiveResultJson = resultJson ?? parseObject(run.resultJson);
+    let issueInput: { status: string; title: string; description: string | null } | null = null;
+    const ctx = parseObject(run.contextSnapshot) as Record<string, unknown>;
+    const issueId = readNonEmptyString(ctx?.issueId);
+    if (issueId) {
+      const issueRow = await db
+        .select({ status: issues.status, title: issues.title, description: issues.description })
+        .from(issues)
+        .where(eq(issues.id, issueId))
+        .limit(1)
+        .then((rows) => rows[0] ?? null);
+      if (issueRow) {
+        issueInput = {
+          status: issueRow.status,
+          title: issueRow.title ?? "",
+          description: issueRow.description ?? null,
+        };
+      }
+    }
+    let classification: ReturnType<typeof classifyRunLiveness>;
+    try {
+      classification = classifyRunLiveness({
+        runStatus: run.status,
+        issue: issueInput,
+        resultJson: effectiveResultJson ?? undefined,
+        stdoutExcerpt: run.stdoutExcerpt ?? null,
+        stderrExcerpt: run.stderrExcerpt ?? null,
+        error: run.error ?? null,
+        errorCode: run.errorCode ?? null,
+        continuationAttempt: run.continuationAttempt ?? null,
+      });
+    } catch (err) {
+      logger.warn({ err, runId: run.id }, "classifyAndPersistRunLiveness: classify threw; skipping persist");
+      return run;
+    }
+    const updated = await db
+      .update(heartbeatRuns)
+      .set({
+        livenessState: classification.livenessState,
+        livenessReason: classification.livenessReason,
+        continuationAttempt: classification.continuationAttempt,
+        lastUsefulActionAt: classification.lastUsefulActionAt,
+        nextAction: classification.nextAction,
+        updatedAt: new Date(),
+      })
+      .where(eq(heartbeatRuns.id, run.id))
+      .returning()
+      .then((rows) => rows[0] ?? null);
+    return updated ?? run;
+  }
+
   async function setRunStatus(
     runId: string,
     status: string,
