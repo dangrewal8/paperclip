@@ -7,6 +7,7 @@ import { projectsApi } from "../api/projects";
 import { heartbeatsApi } from "../api/heartbeats";
 import { useCompany } from "../context/CompanyContext";
 import { useBreadcrumbs } from "../context/BreadcrumbContext";
+import { collectLiveIssueIds } from "../lib/liveIssueIds";
 import { queryKeys } from "../lib/queryKeys";
 import { createIssueDetailLocationState } from "../lib/issueDetailBreadcrumb";
 import { EmptyState } from "../components/EmptyState";
@@ -30,6 +31,8 @@ function readIssuesViewMode(): IssuesViewMode {
   const raw = window.localStorage.getItem(ISSUES_VIEW_MODE_KEY);
   return raw === "board" ? "board" : "list";
 }
+
+const WORKSPACE_FILTER_ISSUE_LIMIT = 1000;
 
 export function buildIssuesSearchUrl(currentHref: string, search: string): string | null {
   const url = new URL(currentHref);
@@ -129,13 +132,7 @@ export function Issues() {
     refetchInterval: 5000,
   });
 
-  const liveIssueIds = useMemo(() => {
-    const ids = new Set<string>();
-    for (const run of liveRuns ?? []) {
-      if (run.issueId) ids.add(run.issueId);
-    }
-    return ids;
-  }, [liveRuns]);
+  const liveIssueIds = useMemo(() => collectLiveIssueIds(liveRuns), [liveRuns]);
 
   const issueLinkState = useMemo(
     () =>
@@ -156,9 +153,16 @@ export function Issues() {
       ...queryKeys.issues.list(selectedCompanyId!),
       "participant-agent",
       participantAgentId ?? "__all__",
+      "workspace",
+      workspaceIdFilter ?? "__all__",
       "with-routine-executions",
     ],
-    queryFn: () => issuesApi.list(selectedCompanyId!, { participantAgentId, includeRoutineExecutions: true }),
+    queryFn: () => issuesApi.list(selectedCompanyId!, {
+      participantAgentId,
+      workspaceId: workspaceIdFilter,
+      includeRoutineExecutions: true,
+      ...(workspaceIdFilter ? { limit: WORKSPACE_FILTER_ISSUE_LIMIT } : {}),
+    }),
     enabled: !!selectedCompanyId,
   });
 
