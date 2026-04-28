@@ -239,7 +239,8 @@ export function Recap() {
     const closedIssues = issues.filter((i) => CLOSED_STATUSES.has(i.status));
     const enriched = closedIssues.map((i) => {
       const { snippet, closedAt } = pickSummaryFromActivity(i.id, activity);
-      return { ...i, closedAt: closedAt ?? i.updatedAt, snippet: snippet ?? null };
+      const updatedAtIso = i.updatedAt instanceof Date ? i.updatedAt.toISOString() : i.updatedAt;
+      return { ...i, closedAt: closedAt ?? updatedAtIso, snippet: snippet ?? null };
     });
     // filter by period
     const filtered = enriched.filter((i) => isWithinPeriod(i.closedAt ?? i.updatedAt, period));

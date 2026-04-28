@@ -15,9 +15,9 @@ export function startOfDay(d: Date | number): number {
   return x.getTime();
 }
 
-export function inWindow(iso: string | undefined, start: number, end: number): boolean {
+export function inWindow(iso: string | Date | null | undefined, start: number, end: number): boolean {
   if (!iso) return false;
-  const t = new Date(iso).getTime();
+  const t = iso instanceof Date ? iso.getTime() : new Date(iso).getTime();
   return Number.isFinite(t) && t >= start && t < end;
 }
 

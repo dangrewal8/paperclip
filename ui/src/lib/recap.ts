@@ -29,13 +29,13 @@ export const PERIOD_LABEL: Record<Period, string> = {
 export const CLOSED_STATUSES = new Set(["done", "cancelled"]);
 
 export function isWithinPeriod(
-  iso: string | undefined,
+  iso: string | Date | null | undefined,
   period: Period,
   now: number = Date.now(),
 ): boolean {
   if (period === "all") return true;
   if (!iso) return false;
-  const t = new Date(iso).getTime();
+  const t = iso instanceof Date ? iso.getTime() : new Date(iso).getTime();
   if (!Number.isFinite(t)) return false;
   return now - t <= (PERIOD_MS[period] ?? 0);
 }
@@ -97,7 +97,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * sections. Empty sections are omitted so the rendered page only shows
  * sections that actually have content.
  */
-export function bucketByPeriod<T extends Issue & { closedAt?: string | null }>(
+export function bucketByPeriod<T extends Issue & { closedAt?: string | Date | null }>(
   closed: T[],
   now: number = Date.now(),
 ): Array<RecapSection<T>> {
@@ -109,7 +109,7 @@ export function bucketByPeriod<T extends Issue & { closedAt?: string | null }>(
     // Bucket strictly by close time — falling back to updatedAt mis-classifies
     // a 3-week-old issue that just got a comment edit into "Today".
     const iso = i.closedAt;
-    const t = iso ? new Date(iso).getTime() : NaN;
+    const t = iso instanceof Date ? iso.getTime() : iso ? new Date(iso).getTime() : NaN;
     if (!Number.isFinite(t)) {
       earlier.push(i);
       continue;

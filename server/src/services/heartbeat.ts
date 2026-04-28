@@ -1846,19 +1846,33 @@ async function terminateHeartbeatRunProcess(input: {
   const processGroupId = input.processGroupId ?? null;
   if (typeof pid !== "number" && typeof processGroupId !== "number") return;
 
-  await terminateLocalService(
-    {
-      pid:
-        typeof pid === "number" && Number.isInteger(pid) && pid > 0
-          ? pid
-          : (processGroupId ?? 0),
-      processGroupId:
-        typeof processGroupId === "number" && Number.isInteger(processGroupId) && processGroupId > 0
-          ? processGroupId
-          : null,
-    },
-    input.graceMs ? { forceAfterMs: input.graceMs } : undefined,
-  );
+  // Best-effort terminate. ESRCH (process already gone) is the expected case
+  // when finalizing zombies whose pid is dead but the run row still has the
+  // stale processPid/processGroupId — treat as success rather than 500ing
+  // the cancel API. Other errors get logged but not re-thrown so callers
+  // (cancelRunInternal, reapOrphanedRuns) can finalize the DB row.
+  try {
+    await terminateLocalService(
+      {
+        pid:
+          typeof pid === "number" && Number.isInteger(pid) && pid > 0
+            ? pid
+            : (processGroupId ?? 0),
+        processGroupId:
+          typeof processGroupId === "number" && Number.isInteger(processGroupId) && processGroupId > 0
+            ? processGroupId
+            : null,
+      },
+      input.graceMs ? { forceAfterMs: input.graceMs } : undefined,
+    );
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException | undefined)?.code;
+    if (code === "ESRCH") return;
+    logger.warn(
+      { err, pid, processGroupId },
+      "terminateHeartbeatRunProcess failed; continuing finalization",
+    );
+  }
 }
 
 function buildProcessLossMessage(run: {
