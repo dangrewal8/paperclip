@@ -8,6 +8,7 @@ import {
   ChevronRight,
   CircleAlert,
   GitCompare,
+  Sparkles,
   TerminalSquare,
   User,
   Wrench,
@@ -26,6 +27,14 @@ interface RunTranscriptViewProps {
   emptyMessage?: string;
   className?: string;
   thinkingClassName?: string;
+  /**
+   * When provided, renders a "Summarize" pill at the top of the transcript.
+   * Click handler is responsible for kicking off the summary (typically a
+   * call to the CEO agent). This is just the affordance; the action lives
+   * outside the component so the transcript stays pure.
+   */
+  onSummarize?: () => void;
+  isSummarizing?: boolean;
 }
 
 type TranscriptBlock =
@@ -1395,6 +1404,8 @@ export function RunTranscriptView({
   emptyMessage = "No transcript yet.",
   className,
   thinkingClassName,
+  onSummarize,
+  isSummarizing = false,
 }: RunTranscriptViewProps) {
   const blocks = useMemo(() => normalizeTranscript(entries, streaming), [entries, streaming]);
   const visibleBlocks = limit ? blocks.slice(-limit) : blocks;
@@ -1408,9 +1419,25 @@ export function RunTranscriptView({
     );
   }
 
+  const summarizeButton = onSummarize ? (
+    <div className="flex items-center justify-end pb-1">
+      <button
+        type="button"
+        onClick={onSummarize}
+        disabled={isSummarizing}
+        className="inline-flex items-center gap-1.5 rounded-md border border-border/35 bg-background/30 px-2.5 py-1 text-[11px] text-muted-foreground/75 transition-colors hover:border-border/60 hover:bg-white/[0.02] hover:text-foreground/90 disabled:opacity-50"
+        title="Ask the CEO agent to summarize this thread"
+      >
+        <Sparkles className="h-3 w-3" />
+        {isSummarizing ? "Summarizing…" : "Summarize thread"}
+      </button>
+    </div>
+  ) : null;
+
   if (mode === "raw") {
     return (
       <div className={className}>
+        {summarizeButton}
         <RawTranscriptView entries={visibleEntries} density={density} />
       </div>
     );
@@ -1418,6 +1445,7 @@ export function RunTranscriptView({
 
   return (
     <div className={cn("space-y-3", className)}>
+      {summarizeButton}
       {visibleBlocks.map((block, index) => (
         <div
           key={`${block.type}-${block.ts}-${index}`}

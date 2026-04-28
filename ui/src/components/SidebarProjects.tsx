@@ -191,9 +191,14 @@ export function SidebarProjects() {
                 open && "rotate-90"
               )}
             />
-            <span className="text-[10px] font-medium uppercase tracking-widest font-mono text-muted-foreground/60">
+            <span className="text-[10px] font-medium uppercase tracking-widest font-mono text-muted-foreground/40 dark:text-muted-foreground/50">
               Projects
             </span>
+            {orderedProjects.length > 0 && (
+              <span className="numeric text-[10px] font-mono text-muted-foreground/40 dark:text-muted-foreground/50">
+                {orderedProjects.length}
+              </span>
+            )}
           </CollapsibleTrigger>
           <button
             onClick={(e) => {

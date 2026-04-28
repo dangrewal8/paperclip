@@ -6,6 +6,7 @@ import { timeAgo } from "../lib/timeAgo";
 import { cn } from "../lib/utils";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import type { Issue, Agent, Project } from "@paperclipai/shared";
+import { toneDot, type Tone } from "../lib/status-colors";
 
 export type BoardGroupBy = "none" | "assignee" | "priority" | "project";
 
@@ -13,8 +14,7 @@ type BoardColumn = {
   id: string;
   label: string;
   match: (status: string) => boolean;
-  dotClass: string;
-  accentClass: string;
+  tone: Tone;
 };
 
 const COLUMNS: BoardColumn[] = [
@@ -22,36 +22,31 @@ const COLUMNS: BoardColumn[] = [
     id: "needs-review",
     label: "Needs Review",
     match: (s) => s === "in_review" || s === "awaiting_approval",
-    dotClass: "bg-amber-400/70",
-    accentClass: "text-foreground/65",
+    tone: "warn",
   },
   {
     id: "in-progress",
     label: "In Progress",
     match: (s) => s === "in_progress",
-    dotClass: "bg-sky-400/70",
-    accentClass: "text-foreground/65",
+    tone: "ok",
   },
   {
     id: "queued",
     label: "Queued",
     match: (s) => s === "todo" || s === "backlog",
-    dotClass: "bg-muted-foreground/30",
-    accentClass: "text-foreground/55",
+    tone: "muted",
   },
   {
     id: "blocked",
     label: "Blocked",
     match: (s) => s === "blocked",
-    dotClass: "bg-rose-400/75",
-    accentClass: "text-foreground/65",
+    tone: "danger",
   },
   {
     id: "completed",
     label: "Completed",
     match: (s) => s === "done" || s === "cancelled",
-    dotClass: "bg-emerald-400/70",
-    accentClass: "text-foreground/65",
+    tone: "active",
   },
 ];
 
@@ -307,8 +302,8 @@ export function IssuesBoard({
     <div className="sticky top-0 z-10 flex gap-3 bg-background/95 px-1 pb-2 backdrop-blur">
       {COLUMNS.map((col) => (
         <div key={col.id} className="flex w-[260px] shrink-0 items-center gap-2 px-2">
-          <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", col.dotClass)} />
-          <span className={cn("text-[10px] font-medium uppercase tracking-widest font-mono", col.accentClass)}>
+          <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", toneDot[col.tone])} />
+          <span className="text-[10px] font-medium uppercase tracking-widest font-mono text-foreground/65">
             {col.label}
           </span>
           <span className="numeric ml-auto text-[10px] font-mono text-muted-foreground/50">
@@ -334,8 +329,8 @@ export function IssuesBoard({
               className="flex w-[260px] shrink-0 flex-col rounded-xl border border-border/60 bg-background/40"
             >
               <header className="flex items-center gap-2 border-b border-border/40 px-3 py-2.5">
-                <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", col.dotClass)} />
-                <span className={cn("text-[10px] font-medium uppercase tracking-widest font-mono", col.accentClass)}>
+                <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", toneDot[col.tone])} />
+                <span className="text-[10px] font-medium uppercase tracking-widest font-mono text-foreground/65">
                   {col.label}
                 </span>
                 <span className="numeric ml-auto text-[10px] font-mono text-muted-foreground/50">

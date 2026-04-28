@@ -314,7 +314,13 @@ export function RoutineDetail() {
     queryKey: queryKeys.issues.liveRuns(activeIssueId!),
     queryFn: () => heartbeatsApi.liveRunsForIssue(activeIssueId!),
     enabled: !!activeIssueId,
-    refetchInterval: 3000,
+    // Only poll fast when there's actually a live run; otherwise back off so
+    // routines without active runs don't fire 20 req/min into the void.
+    refetchInterval: (query) => {
+      const data = query.state.data;
+      return data && data.length > 0 ? 3000 : 10_000;
+    },
+    refetchIntervalInBackground: false,
   });
   const hasLiveRun = (liveRuns ?? []).length > 0;
   const { data: routineRuns } = useQuery({
@@ -322,6 +328,7 @@ export function RoutineDetail() {
     queryFn: () => routinesApi.listRuns(routineId!),
     enabled: !!routineId,
     refetchInterval: hasLiveRun ? 3000 : false,
+    refetchIntervalInBackground: false,
   });
   const relatedActivityIds = useMemo(
     () => ({

@@ -14,6 +14,8 @@ import { NewGoalDialog } from "./NewGoalDialog";
 import { NewAgentDialog } from "./NewAgentDialog";
 import { KeyboardShortcutsCheatsheet } from "./KeyboardShortcutsCheatsheet";
 import { ToastViewport } from "./ToastViewport";
+import { Toaster as SonnerToaster } from "sonner";
+import { LiveAgentsTray } from "./LiveAgentsTray";
 import { MobileBottomNav } from "./MobileBottomNav";
 import { WorktreeBanner } from "./WorktreeBanner";
 import { DevRestartBanner } from "./DevRestartBanner";
@@ -73,6 +75,19 @@ export function Layout() {
   const location = useLocation();
   const navigationType = useNavigationType();
   const isInstanceSettingsRoute = location.pathname.startsWith("/instance/");
+  // MV_DISTRO: hide the narrow CompanyRail always (the company switcher in the
+  // sidebar header already provides company selection). Also hide BreadcrumbBar
+  // + Sidebar on /mv/* chat-first routes and on embedded plugin pages so those
+  // surfaces can own the full viewport.
+  const mvDistro = import.meta.env.VITE_MV_DISTRO === "1";
+  const mvHideChrome =
+    mvDistro &&
+    (location.pathname.startsWith("/mv/") ||
+      /^\/[^/]+\/plugins\//.test(location.pathname));
+  // CompanyRail is hidden in the MV fork (the sidebar header's company
+  // switcher dropdown replaces it). Always-off here — this codebase is
+  // the MV distro; upstream keeps the rail via patch 0001's guard.
+  const mvHideCompanyRail = true;
   const onboardingTriggered = useRef(false);
   const lastMainScrollTop = useRef(0);
   const previousPathname = useRef<string | null>(null);
@@ -340,10 +355,10 @@ export function Layout() {
             )}
           >
             <div className="flex flex-1 min-h-0 overflow-hidden">
-              <CompanyRail />
+              {mvHideCompanyRail ? null : <CompanyRail />}
               {isInstanceSettingsRoute ? <InstanceSidebar /> : <Sidebar />}
             </div>
-            <div className="border-t border-r border-border px-3 py-2 bg-background">
+            <div className="border-t border-border/60 px-3 py-2 bg-background">
               <div className="flex items-center gap-1">
                 <a
                   href="https://docs.paperclip.ing/"
@@ -392,7 +407,7 @@ export function Layout() {
         ) : (
           <div className="flex h-full flex-col shrink-0">
             <div className="flex flex-1 min-h-0">
-              <CompanyRail />
+              {mvHideCompanyRail ? null : <CompanyRail />}
               <div
                 className={cn(
                   "overflow-hidden transition-[width] duration-100 ease-out",
@@ -402,7 +417,7 @@ export function Layout() {
                 {isInstanceSettingsRoute ? <InstanceSidebar /> : <Sidebar />}
               </div>
             </div>
-            <div className="border-t border-r border-border px-3 py-2">
+            <div className="border-t border-border/60 px-3 py-2">
               <div className="flex items-center gap-1">
                 <a
                   href="https://docs.paperclip.ing/"
@@ -464,7 +479,8 @@ export function Layout() {
               ref={mainContentRef}
               tabIndex={-1}
               className={cn(
-                "flex-1 p-4 outline-none md:p-6",
+                "relative flex-1 p-4 outline-none md:p-6",
+                "bg-[radial-gradient(900px_500px_at_85%_-10%,rgba(56,189,248,0.05),transparent_60%),radial-gradient(700px_420px_at_15%_110%,rgba(16,185,129,0.04),transparent_60%)]",
                 isMobile ? "overflow-visible pb-[calc(5rem+env(safe-area-inset-bottom))]" : "overflow-auto",
               )}
             >
@@ -489,6 +505,18 @@ export function Layout() {
       <NewAgentDialog />
       <KeyboardShortcutsCheatsheet open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
       <ToastViewport />
+      <LiveAgentsTray />
+      <SonnerToaster
+        theme={theme === "dark" ? "dark" : "light"}
+        position="bottom-right"
+        toastOptions={{
+          classNames: {
+            toast: "rounded-lg border border-border/60 bg-background shadow-lg",
+            title: "text-sm font-medium",
+            description: "text-xs text-muted-foreground",
+          },
+        }}
+      />
       </div>
     </GeneralSettingsProvider>
   );

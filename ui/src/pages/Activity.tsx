@@ -123,7 +123,7 @@ export function Activity() {
       )}
 
       {filtered && filtered.length > 0 && (
-        <div className="border border-border divide-y divide-border">
+        <div className="rounded-xl border border-border divide-y divide-border overflow-hidden">
           {filtered.map((event) => (
             <ActivityRow
               key={event.id}

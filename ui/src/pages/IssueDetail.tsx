@@ -60,6 +60,7 @@ import { IssueChatThread, type IssueChatComposerHandle } from "../components/Iss
 import { IssueDocumentsSection } from "../components/IssueDocumentsSection";
 import { IssuesList } from "../components/IssuesList";
 import { IssueProperties } from "../components/IssueProperties";
+import { RelatedIssuesPanel } from "../components/RelatedIssuesPanel";
 import { IssueWorkspaceCard } from "../components/IssueWorkspaceCard";
 import type { MentionOption } from "../components/MarkdownEditor";
 import { ImageGalleryModal } from "../components/ImageGalleryModal";
@@ -2421,6 +2422,8 @@ export function IssueDetail() {
           </Button>
         </div>
       )}
+
+      <RelatedIssuesPanel focal={issue} />
 
       <IssueDocumentsSection
         issue={issue}

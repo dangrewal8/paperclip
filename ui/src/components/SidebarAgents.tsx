@@ -81,9 +81,14 @@ export function SidebarAgents() {
                 open && "rotate-90"
               )}
             />
-            <span className="text-[10px] font-medium uppercase tracking-widest font-mono text-muted-foreground/60">
+            <span className="text-[10px] font-medium uppercase tracking-widest font-mono text-muted-foreground/40 dark:text-muted-foreground/50">
               Agents
             </span>
+            {agents && agents.length > 0 && (
+              <span className="numeric text-[10px] font-mono text-muted-foreground/40 dark:text-muted-foreground/50">
+                {agents.length}
+              </span>
+            )}
           </CollapsibleTrigger>
           <button
             onClick={(e) => {
@@ -125,13 +130,10 @@ export function SidebarAgents() {
                       <BudgetSidebarMarker title="Agent paused by budget" />
                     ) : null}
                     {runCount > 0 ? (
-                      <span className="relative flex h-2 w-2">
-                        <span className="animate-pulse absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75" />
-                        <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-500" />
-                      </span>
+                      <span className="inline-flex h-1.5 w-1.5 rounded-full bg-sky-400/80" />
                     ) : null}
                     {runCount > 0 ? (
-                      <span className="text-[11px] font-medium text-blue-600 dark:text-blue-400">
+                      <span className="text-[11px] font-normal text-sky-400/85">
                         {runCount} live
                       </span>
                     ) : null}

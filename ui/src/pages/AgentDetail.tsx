@@ -100,12 +100,12 @@ import {
 } from "../lib/agent-skills-state";
 
 const runStatusIcons: Record<string, { icon: typeof CheckCircle2; color: string }> = {
-  succeeded: { icon: CheckCircle2, color: "text-green-600 dark:text-green-400" },
-  failed: { icon: XCircle, color: "text-red-600 dark:text-red-400" },
-  running: { icon: Loader2, color: "text-cyan-600 dark:text-cyan-400" },
-  queued: { icon: Clock, color: "text-yellow-600 dark:text-yellow-400" },
-  timed_out: { icon: Timer, color: "text-orange-600 dark:text-orange-400" },
-  cancelled: { icon: Slash, color: "text-neutral-500 dark:text-neutral-400" },
+  succeeded: { icon: CheckCircle2, color: "text-emerald-400/85" },
+  failed: { icon: XCircle, color: "text-rose-400/85" },
+  running: { icon: Loader2, color: "text-sky-400/85" },
+  queued: { icon: Clock, color: "text-amber-400/75" },
+  timed_out: { icon: Timer, color: "text-amber-400/85" },
+  cancelled: { icon: Slash, color: "text-muted-foreground/55" },
 };
 
 const REDACTED_ENV_VALUE = "***REDACTED***";
@@ -3865,7 +3865,7 @@ function LogViewer({ run, adapterType }: { run: HeartbeatRun; adapterType: strin
           emptyMessage={run.logRef ? "Waiting for transcript..." : "No persisted transcript for this run."}
         />
         {logError && (
-          <div className="mt-3 rounded-xl border border-red-500/20 bg-red-500/[0.06] px-3 py-2 text-xs text-red-700 dark:text-red-300">
+          <div className="mt-3 rounded-xl border border-rose-400/20 bg-rose-400/[0.04] px-3 py-2 text-[12px] text-foreground/80">
             {logError}
           </div>
         )}
@@ -3873,34 +3873,37 @@ function LogViewer({ run, adapterType }: { run: HeartbeatRun; adapterType: strin
       </div>
 
       {(run.status === "failed" || run.status === "timed_out") && (
-        <div className="rounded-lg border border-red-300 dark:border-red-500/30 bg-red-50 dark:bg-red-950/20 p-3 space-y-2">
-          <div className="text-xs font-medium text-red-700 dark:text-red-300">Failure details</div>
+        <div className="rounded-xl border border-rose-400/25 bg-rose-400/[0.03] p-3 space-y-2">
+          <div className="inline-flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground/70">
+            <span className="inline-flex h-1.5 w-1.5 rounded-full bg-rose-400/75" />
+            Failure details
+          </div>
           {run.error && (
-            <div className="text-xs text-red-600 dark:text-red-200">
-              <span className="text-red-700 dark:text-red-300">Error: </span>
+            <div className="text-[12px] text-foreground/80">
+              <span className="text-muted-foreground/65">Error: </span>
               {redactPathText(run.error, censorUsernameInLogs)}
             </div>
           )}
           {run.stderrExcerpt && run.stderrExcerpt.trim() && (
             <div>
-              <div className="text-xs text-red-700 dark:text-red-300 mb-1">stderr excerpt</div>
-              <pre className="bg-red-50 dark:bg-neutral-950 rounded-md p-2 text-xs overflow-x-auto whitespace-pre-wrap text-red-800 dark:text-red-100">
+              <div className="text-[10px] uppercase tracking-[0.12em] text-muted-foreground/55 mb-1">stderr excerpt</div>
+              <pre className="bg-background/40 rounded-md p-2 text-[11px] overflow-x-auto whitespace-pre-wrap text-foreground/85 font-mono">
                 {redactPathText(run.stderrExcerpt, censorUsernameInLogs)}
               </pre>
             </div>
           )}
           {run.resultJson && (
             <div>
-              <div className="text-xs text-red-700 dark:text-red-300 mb-1">adapter result JSON</div>
-              <pre className="bg-red-50 dark:bg-neutral-950 rounded-md p-2 text-xs overflow-x-auto whitespace-pre-wrap text-red-800 dark:text-red-100">
+              <div className="text-[10px] uppercase tracking-[0.12em] text-muted-foreground/55 mb-1">adapter result JSON</div>
+              <pre className="bg-background/40 rounded-md p-2 text-[11px] overflow-x-auto whitespace-pre-wrap text-foreground/85 font-mono">
                 {JSON.stringify(redactPathValue(run.resultJson, censorUsernameInLogs), null, 2)}
               </pre>
             </div>
           )}
           {run.stdoutExcerpt && run.stdoutExcerpt.trim() && !run.resultJson && (
             <div>
-              <div className="text-xs text-red-700 dark:text-red-300 mb-1">stdout excerpt</div>
-              <pre className="bg-red-50 dark:bg-neutral-950 rounded-md p-2 text-xs overflow-x-auto whitespace-pre-wrap text-red-800 dark:text-red-100">
+              <div className="text-[10px] uppercase tracking-[0.12em] text-muted-foreground/55 mb-1">stdout excerpt</div>
+              <pre className="bg-background/40 rounded-md p-2 text-[11px] overflow-x-auto whitespace-pre-wrap text-foreground/85 font-mono">
                 {redactPathText(run.stdoutExcerpt, censorUsernameInLogs)}
               </pre>
             </div>

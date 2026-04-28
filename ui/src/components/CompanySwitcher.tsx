@@ -14,13 +14,13 @@ import { Button } from "@/components/ui/button";
 function statusDotColor(status?: string): string {
   switch (status) {
     case "active":
-      return "bg-green-400";
+      return "bg-emerald-400/70";
     case "paused":
-      return "bg-yellow-400";
+      return "bg-amber-400/70";
     case "archived":
-      return "bg-neutral-400";
+      return "bg-muted-foreground/40";
     default:
-      return "bg-green-400";
+      return "bg-emerald-400/70";
   }
 }
 
