@@ -535,6 +535,71 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
     expect(run?.error).toBeNull();
   });
 
+  it.skipIf(process.platform === "win32")("reaps orphaned process tree when grace window expires for a detached pid", async () => {
+    // Spawn with detached:true so the child becomes its own process group leader (PGID = PID).
+    // Without detached, terminateLocalService sends SIGTERM to the inherited parent PGID and
+    // returns early on ESRCH — leaving the child alive and the assertion flaky.
+    const child = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], {
+      stdio: "ignore",
+      detached: true,
+    });
+    child.unref();
+    const childPid = child.pid!;
+    cleanupPids.add(childPid);
+    expect(isPidAlive(childPid)).toBe(true);
+
+    // Seed a run already marked process_detached (updatedAt fixed at 2026-03-19, far past any 1s grace window).
+    const { runId } = await seedRunFixture({
+      processPid: childPid,
+      processGroupId: childPid,
+      runErrorCode: "process_detached",
+      runError: `Lost in-memory process handle, but child pid ${childPid} is still alive`,
+      includeIssue: false,
+    });
+    const heartbeat = heartbeatService(db);
+
+    const result = await heartbeat.reapOrphanedRuns({ detachedGraceSec: 1 });
+    expect(result.reaped).toBe(1);
+    expect(result.runIds).toEqual([runId]);
+
+    const run = await heartbeat.getRun(runId);
+    expect(run?.status).toBe("failed");
+    expect(run?.errorCode).toBe("process_lost");
+
+    // Verify the orphaned process was actually terminated.
+    expect(await waitForPidExit(childPid, 3_000)).toBe(true);
+    cleanupPids.delete(childPid);
+  });
+
+  it("does not reap a still-detached pid that is within the grace window", async () => {
+    const child = spawnAliveProcess();
+    childProcesses.add(child);
+    const childPid = child.pid!;
+
+    // Seed with process_detached but updatedAt at epoch (far past), then override updatedAt to now.
+    const { runId, agentId } = await seedRunFixture({
+      processPid: childPid,
+      runErrorCode: "process_detached",
+      runError: `Lost in-memory process handle, but child pid ${childPid} is still alive`,
+      includeIssue: false,
+    });
+    // Reset updatedAt to right now so the run is freshly-flagged (within any reasonable grace window).
+    await db
+      .update(heartbeatRuns)
+      .set({ updatedAt: new Date() })
+      .where(eq(heartbeatRuns.id, runId));
+
+    const heartbeat = heartbeatService(db);
+    // Large enough grace window that a fresh run stays alive.
+    const result = await heartbeat.reapOrphanedRuns({ detachedGraceSec: 3600 });
+    expect(result.reaped).toBe(0);
+
+    const run = await heartbeat.getRun(runId);
+    expect(run?.status).toBe("running");
+    expect(run?.errorCode).toBe("process_detached");
+    expect(isPidAlive(childPid)).toBe(true);
+  });
+
   it("tracks the first heartbeat with the agent role instead of adapter type", async () => {
     const { runId } = await seedRunFixture({
       agentStatus: "running",

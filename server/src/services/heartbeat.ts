@@ -86,6 +86,7 @@ const WAKE_COMMENT_IDS_KEY = "wakeCommentIds";
 const PAPERCLIP_WAKE_PAYLOAD_KEY = "paperclipWake";
 const PAPERCLIP_HARNESS_CHECKOUT_KEY = "paperclipHarnessCheckedOut";
 const DETACHED_PROCESS_ERROR_CODE = "process_detached";
+const DETACHED_PROCESS_GRACE_SEC = 60;
 const startLocksByAgent = new Map<string, Promise<void>>();
 const REPO_ONLY_CWD_SENTINEL = "/__paperclip_repo_only__";
 const MANAGED_WORKSPACE_GIT_CLONE_TIMEOUT_MS = 10 * 60 * 1000;
@@ -2736,7 +2737,7 @@ export function heartbeatService(db: Db) {
     }
   }
 
-  async function reapOrphanedRuns(opts?: { staleThresholdMs?: number }) {
+  async function reapOrphanedRuns(opts?: { staleThresholdMs?: number; detachedGraceSec?: number }) {
     const staleThresholdMs = opts?.staleThresholdMs ?? 0;
     const now = new Date();
 
@@ -2764,6 +2765,8 @@ export function heartbeatService(db: Db) {
       const tracksLocalChild = isTrackedLocalChildProcessAdapter(adapterType);
       const processPidAlive = tracksLocalChild && run.processPid && isProcessAlive(run.processPid);
       const processGroupAlive = tracksLocalChild && run.processGroupId && isProcessGroupAlive(run.processGroupId);
+      let terminatedViaGraceWindow = false;
+
       if (processPidAlive) {
         if (run.errorCode !== DETACHED_PROCESS_ERROR_CODE) {
           const detachedMessage = `Lost in-memory process handle, but child pid ${run.processPid} is still alive`;
@@ -2782,12 +2785,48 @@ export function heartbeatService(db: Db) {
               },
             });
           }
+          continue;
         }
-        continue;
+
+        // Already flagged detached — check grace window before reaping
+        const detachedSinceMs = run.updatedAt
+          ? now.getTime() - new Date(run.updatedAt).getTime()
+          : Infinity;
+        const graceMs = (opts?.detachedGraceSec ?? DETACHED_PROCESS_GRACE_SEC) * 1000;
+        if (detachedSinceMs < graceMs) {
+          continue;
+        }
+
+        // Grace window exceeded — terminate orphaned process tree and fall through to reap
+        const elapsedSec = Math.round(detachedSinceMs / 1000);
+        const reaperMessage = `Orphan reap: child pid ${run.processPid} held detached handle for ${elapsedSec}s; terminating process tree`;
+        const preReapRun = await setRunStatus(run.id, "running", {
+          error: reaperMessage,
+          errorCode: DETACHED_PROCESS_ERROR_CODE,
+        });
+        if (preReapRun) {
+          await appendRunEvent(preReapRun, await nextRunEventSeq(preReapRun.id), {
+            eventType: "lifecycle",
+            stream: "system",
+            level: "warn",
+            message: reaperMessage,
+            payload: {
+              processPid: run.processPid,
+              ...(run.processGroupId ? { processGroupId: run.processGroupId } : {}),
+              detachedSinceMs: Math.round(detachedSinceMs),
+            },
+          });
+        }
+        await terminateHeartbeatRunProcess({
+          pid: run.processPid,
+          processGroupId: run.processGroupId,
+        });
+        terminatedViaGraceWindow = true;
+        // Fall through to the finalization code below
       }
 
       let descendantOnlyCleanup = false;
-      if (processGroupAlive) {
+      if (processGroupAlive && !terminatedViaGraceWindow) {
         descendantOnlyCleanup = true;
         await terminateHeartbeatRunProcess({
           pid: run.processPid,
