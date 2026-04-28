@@ -8,6 +8,8 @@ import { issuesApi } from "../api/issues";
 import { agentsApi } from "../api/agents";
 import { heartbeatsApi } from "../api/heartbeats";
 import { projectsApi } from "../api/projects";
+import { heartbeatsApi } from "../api/heartbeats";
+import { useInboxDismissals } from "../hooks/useInboxBadge";
 import { buildCompanyUserProfileMap } from "../lib/company-members";
 import { useCompany } from "../context/CompanyContext";
 import { useDialog } from "../context/DialogContext";
@@ -93,6 +95,14 @@ export function Dashboard() {
     queryFn: () => accessApi.listUserDirectory(selectedCompanyId!),
     enabled: !!selectedCompanyId,
   });
+
+  const { data: runs } = useQuery({
+    queryKey: [...queryKeys.heartbeats(selectedCompanyId!), "dashboard"],
+    queryFn: () => heartbeatsApi.list(selectedCompanyId!, undefined, 200),
+    enabled: !!selectedCompanyId,
+  });
+
+  const { dismissedAtByKey, dismiss: dismissInboxItem } = useInboxDismissals(selectedCompanyId);
 
   const userProfileMap = useMemo(
     () => buildCompanyUserProfileMap(companyMembers?.users),
@@ -181,6 +191,12 @@ export function Dashboard() {
     return map;
   }, [issues]);
 
+  const issueStatusMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const i of issues ?? []) map.set(i.id, i.status);
+    return map;
+  }, [issues]);
+
   const entityNameMap = useMemo(() => {
     const map = new Map<string, string>();
     for (const i of issues ?? []) map.set(`issue:${i.id}`, i.identifier ?? i.id.slice(0, 8));
@@ -253,6 +269,10 @@ export function Dashboard() {
           agentNames={agentNameMap}
           issueIdentifiers={issueIdentifierMap}
           issueTitles={issueTitleMap}
+          issueStatuses={issueStatusMap}
+          dismissedAtByKey={dismissedAtByKey}
+          onDismiss={dismissInboxItem}
+          companyId={selectedCompanyId ?? undefined}
         />
       )}
 
