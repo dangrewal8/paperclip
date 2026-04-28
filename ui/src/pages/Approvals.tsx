@@ -84,13 +84,22 @@ export function Approvals() {
 
   return (
     <div className="space-y-4">
+      <header className="flex flex-wrap items-baseline gap-2.5">
+        <span className="text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground/70">
+          Approvals
+        </span>
+        <span className="text-[11px] text-muted-foreground/55">
+          {pendingCount === 0 ? "nothing waiting" : `${pendingCount} pending`}
+        </span>
+      </header>
+
       <div className="flex items-center justify-between">
         <Tabs value={statusFilter} onValueChange={(v) => navigate(`/approvals/${v}`)}>
           <PageTabBar items={[
             { value: "pending", label: <>Pending{pendingCount > 0 && (
               <span className={cn(
                 "ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-medium",
-                "bg-yellow-500/20 text-yellow-500"
+                "bg-amber-400/15 text-amber-400/85"
               )}>
                 {pendingCount}
               </span>
@@ -104,11 +113,27 @@ export function Approvals() {
       {actionError && <p className="text-sm text-destructive">{actionError}</p>}
 
       {filtered.length === 0 && (
-        <div className="flex flex-col items-center justify-center py-16 text-center">
-          <ShieldCheck className="h-8 w-8 text-muted-foreground/30 mb-3" />
-          <p className="text-sm text-muted-foreground">
-            {statusFilter === "pending" ? "No pending approvals." : "No approvals yet."}
-          </p>
+        <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-border/35 bg-background/20 py-16 text-center">
+          <ShieldCheck className="h-7 w-7 text-muted-foreground/30" />
+          <div className="flex flex-col gap-1">
+            <p className="text-[13px] text-foreground/70">
+              {statusFilter === "pending" ? "Nothing pending." : "No approvals yet."}
+            </p>
+            <p className="text-[11px] text-muted-foreground/55">
+              {statusFilter === "pending"
+                ? "Agents will queue requests here when they need sign-off."
+                : "Approvals will appear here as agents request them."}
+            </p>
+          </div>
+          {statusFilter === "pending" && (data ?? []).length > 0 && (
+            <button
+              type="button"
+              onClick={() => navigate(`/approvals/all`)}
+              className="mt-1 inline-flex items-center gap-1 rounded-md border border-border/35 px-2.5 py-1 text-[11px] text-muted-foreground/75 transition-colors hover:border-border/60 hover:text-foreground/90 hover:bg-white/[0.02]"
+            >
+              View past approvals
+            </button>
+          )}
         </div>
       )}
 

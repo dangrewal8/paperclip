@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import type { Issue } from "@paperclipai/shared";
 import { Link } from "@/lib/router";
 import { X } from "lucide-react";
@@ -9,6 +9,7 @@ import {
 } from "../lib/issueDetailBreadcrumb";
 import { cn } from "../lib/utils";
 import { StatusIcon } from "./StatusIcon";
+import type { IssueStatus } from "@paperclipai/shared";
 
 type UnreadState = "hidden" | "visible" | "fading";
 
@@ -33,9 +34,14 @@ interface IssueRowProps {
   onArchive?: () => void;
   archiveDisabled?: boolean;
   className?: string;
+  /**
+   * If provided, the leading status icon becomes click-to-edit. Caller is
+   * responsible for the optimistic update + server PATCH.
+   */
+  onChangeStatus?: (next: IssueStatus) => void;
 }
 
-export function IssueRow({
+function IssueRowImpl({
   issue,
   issueLinkState,
   selected = false,
@@ -56,6 +62,7 @@ export function IssueRow({
   onArchive,
   archiveDisabled,
   className,
+  onChangeStatus,
 }: IssueRowProps) {
   const issuePathId = issue.identifier ?? issue.id;
   const identifier = issue.identifier ?? issue.id.slice(0, 8);
@@ -81,9 +88,8 @@ export function IssueRow({
       aria-current={checklistCurrentStep ? "step" : undefined}
       onClickCapture={() => rememberIssueDetailLocationState(issuePathId, detailState)}
       className={cn(
-        "group flex items-start gap-2 border-b border-border py-2.5 pl-2 pr-3 text-sm no-underline text-inherit transition-colors last:border-b-0 sm:items-center sm:py-2 sm:pl-1",
-        selected ? "hover:bg-transparent" : "hover:bg-accent/50",
-        checklistCurrentStep ? "border-l-2 border-l-primary bg-primary/5 pl-[calc(theme(spacing.2)-2px)] sm:pl-[calc(theme(spacing.1)-2px)]" : null,
+        "group flex items-start gap-2 border-b border-border/50 py-2.5 pl-2 pr-3 text-sm no-underline text-inherit transition-colors last:border-b-0 sm:items-center sm:h-10 sm:py-0 sm:pl-1",
+        selected ? "hover:bg-transparent" : "hover:bg-white/[0.03]",
         className,
       )}
     >
@@ -105,11 +111,17 @@ export function IssueRow({
           ) : null}
           {desktopMetaLeading ?? (
             <>
-              <span className="hidden shrink-0 sm:inline-flex">
-                <StatusIcon status={issue.status} blockerAttention={issue.blockerAttention} className={selectedStatusClass} />
+              <span
+                className="hidden shrink-0 sm:inline-flex"
+                onClick={onChangeStatus ? (e) => { e.preventDefault(); e.stopPropagation(); } : undefined}
+              >
+                <StatusIcon
+                  status={issue.status}
+                  onChange={onChangeStatus}
+                  className={selectedStatusClass}
+                />
               </span>
-              {checklistStep}
-              <span className="shrink-0 font-mono text-xs text-muted-foreground">
+              <span className="numeric shrink-0 font-mono text-xs text-muted-foreground">
                 {identifier}
               </span>
             </>
@@ -128,7 +140,7 @@ export function IssueRow({
         <span className="ml-auto hidden shrink-0 items-center gap-2 sm:order-3 sm:flex sm:gap-3">
           {desktopTrailing}
           {trailingMeta ? (
-            <span className="text-xs text-muted-foreground">{trailingMeta}</span>
+            <span className="numeric text-xs text-muted-foreground">{trailingMeta}</span>
           ) : null}
         </span>
       ) : null}
@@ -191,3 +203,5 @@ export function IssueRow({
     </Link>
   );
 }
+
+export const IssueRow = memo(IssueRowImpl);

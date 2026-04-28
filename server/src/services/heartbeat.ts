@@ -145,6 +145,8 @@ const WAKE_COMMENT_IDS_KEY = "wakeCommentIds";
 const PAPERCLIP_WAKE_PAYLOAD_KEY = "paperclipWake";
 const PAPERCLIP_HARNESS_CHECKOUT_KEY = "paperclipHarnessCheckedOut";
 const DETACHED_PROCESS_ERROR_CODE = "process_detached";
+const DETACHED_PROCESS_GRACE_SEC = 60;
+const startLocksByAgent = new Map<string, Promise<void>>();
 const REPO_ONLY_CWD_SENTINEL = "/__paperclip_repo_only__";
 const MANAGED_WORKSPACE_GIT_CLONE_TIMEOUT_MS = 10 * 60 * 1000;
 const MAX_INLINE_WAKE_COMMENTS = 8;
@@ -4123,223 +4125,7 @@ export function heartbeatService(db: Db, options: HeartbeatServiceOptions = {}) 
     }
   }
 
-  function mergeRunStopMetadataForAgent(
-    agent: Pick<typeof agents.$inferSelect, "adapterType" | "adapterConfig">,
-    outcome: "succeeded" | "failed" | "cancelled" | "timed_out",
-    options?: {
-      resultJson?: Record<string, unknown> | null;
-      errorCode?: string | null;
-      errorMessage?: string | null;
-    },
-  ) {
-    const stopMetadata = buildHeartbeatRunStopMetadata({
-      adapterType: agent.adapterType,
-      adapterConfig: parseObject(agent.adapterConfig),
-      outcome,
-      errorCode: options?.errorCode ?? null,
-      errorMessage: options?.errorMessage ?? null,
-    });
-    return mergeHeartbeatRunStopMetadata(options?.resultJson ?? null, stopMetadata);
-  }
-
-  function countValue(value: unknown) {
-    const parsed = Number(value ?? 0);
-    return Number.isFinite(parsed) ? Math.max(0, Math.floor(parsed)) : 0;
-  }
-
-  function dateValue(value: unknown) {
-    if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
-    if (typeof value === "string" || typeof value === "number") {
-      const parsed = new Date(value);
-      return Number.isNaN(parsed.getTime()) ? null : parsed;
-    }
-    return null;
-  }
-
-  function latestDate(...values: unknown[]) {
-    let latest: Date | null = null;
-    for (const value of values) {
-      const parsed = dateValue(value);
-      if (!parsed) continue;
-      if (!latest || parsed.getTime() > latest.getTime()) latest = parsed;
-    }
-    return latest;
-  }
-
-  async function buildRunLivenessInput(
-    run: typeof heartbeatRuns.$inferSelect,
-    resultJson: Record<string, unknown> | null | undefined,
-  ): Promise<RunLivenessClassificationInput> {
-    const context = parseObject(run.contextSnapshot);
-    const contextIssueId = readNonEmptyString(context.issueId);
-    const continuationAttempt = asNumber(context.continuationAttempt, run.continuationAttempt ?? 0);
-
-    const issue = contextIssueId
-      ? await db
-        .select({
-          status: issues.status,
-          title: issues.title,
-          description: issues.description,
-        })
-        .from(issues)
-        .where(and(eq(issues.companyId, run.companyId), eq(issues.id, contextIssueId)))
-        .then((rows) => rows[0] ?? null)
-      : null;
-
-    const [commentStats] = contextIssueId
-      ? await db
-        .select({
-          count: sql<number>`count(*)::int`,
-          latestAt: sql<Date | null>`max(${issueComments.createdAt})`,
-        })
-        .from(issueComments)
-        .where(
-          and(
-            eq(issueComments.companyId, run.companyId),
-            eq(issueComments.issueId, contextIssueId),
-            eq(issueComments.createdByRunId, run.id),
-          ),
-        )
-      : [{ count: 0, latestAt: null }];
-
-    const issueCommentBodies = contextIssueId
-      ? await db
-        .select({ body: issueComments.body })
-        .from(issueComments)
-        .where(
-          and(
-            eq(issueComments.companyId, run.companyId),
-            eq(issueComments.issueId, contextIssueId),
-            eq(issueComments.createdByRunId, run.id),
-          ),
-        )
-        .orderBy(desc(issueComments.createdAt), desc(issueComments.id))
-        .limit(5)
-        .then((rows) => rows.reverse().map((row) => row.body))
-      : [];
-
-    const continuationSummary = contextIssueId
-      ? await getIssueContinuationSummaryDocument(db, contextIssueId)
-      : null;
-
-    const [documentStats] = contextIssueId
-      ? await db
-        .select({
-          count: sql<number>`count(*)::int`,
-          planCount: sql<number>`count(*) filter (where ${issueDocuments.key} = 'plan')::int`,
-          latestAt: sql<Date | null>`max(${documentRevisions.createdAt})`,
-        })
-        .from(documentRevisions)
-        .innerJoin(issueDocuments, eq(documentRevisions.documentId, issueDocuments.documentId))
-        .where(
-          and(
-            eq(documentRevisions.companyId, run.companyId),
-            eq(documentRevisions.createdByRunId, run.id),
-            eq(issueDocuments.companyId, run.companyId),
-            eq(issueDocuments.issueId, contextIssueId),
-            sql`${issueDocuments.key} != ${ISSUE_CONTINUATION_SUMMARY_DOCUMENT_KEY}`,
-          ),
-        )
-      : [{ count: 0, planCount: 0, latestAt: null }];
-
-    const [workProductStats] = contextIssueId
-      ? await db
-        .select({
-          count: sql<number>`count(*)::int`,
-          latestAt: sql<Date | null>`max(${issueWorkProducts.createdAt})`,
-        })
-        .from(issueWorkProducts)
-        .where(
-          and(
-            eq(issueWorkProducts.companyId, run.companyId),
-            eq(issueWorkProducts.issueId, contextIssueId),
-            eq(issueWorkProducts.createdByRunId, run.id),
-          ),
-        )
-      : [{ count: 0, latestAt: null }];
-
-    const [workspaceOperationStats] = await db
-      .select({
-        count: sql<number>`count(*)::int`,
-        latestAt: sql<Date | null>`max(${workspaceOperations.startedAt})`,
-      })
-      .from(workspaceOperations)
-      .where(and(eq(workspaceOperations.companyId, run.companyId), eq(workspaceOperations.heartbeatRunId, run.id)));
-
-    const [activityStats] = await db
-      .select({
-        count: sql<number>`count(*)::int`,
-        latestAt: sql<Date | null>`max(${activityLog.createdAt})`,
-      })
-      .from(activityLog)
-      .where(
-        and(
-          eq(activityLog.companyId, run.companyId),
-          eq(activityLog.runId, run.id),
-          notInArray(activityLog.action, LIVENESS_BOOKKEEPING_ACTIVITY_ACTIONS),
-        ),
-      );
-
-    const [eventStats] = await db
-      .select({
-        count: sql<number>`count(*) filter (where ${heartbeatRunEvents.eventType} not in ('lifecycle', 'adapter.invoke', 'error'))::int`,
-        latestAt: sql<Date | null>`max(${heartbeatRunEvents.createdAt}) filter (where ${heartbeatRunEvents.eventType} not in ('lifecycle', 'adapter.invoke', 'error'))`,
-      })
-      .from(heartbeatRunEvents)
-      .where(and(eq(heartbeatRunEvents.companyId, run.companyId), eq(heartbeatRunEvents.runId, run.id)));
-
-    return {
-      runStatus: run.status,
-      issue,
-      resultJson: resultJson ?? run.resultJson ?? null,
-      issueCommentBodies,
-      continuationSummaryBody: continuationSummary?.body ?? null,
-      stdoutExcerpt: run.stdoutExcerpt ?? null,
-      stderrExcerpt: run.stderrExcerpt ?? null,
-      error: run.error ?? null,
-      errorCode: run.errorCode ?? null,
-      continuationAttempt,
-      evidence: {
-        issueCommentsCreated: countValue(commentStats?.count),
-        documentRevisionsCreated: countValue(documentStats?.count),
-        planDocumentRevisionsCreated: countValue(documentStats?.planCount),
-        workProductsCreated: countValue(workProductStats?.count),
-        workspaceOperationsCreated: countValue(workspaceOperationStats?.count),
-        activityEventsCreated: countValue(activityStats?.count),
-        toolOrActionEventsCreated: countValue(eventStats?.count),
-        latestEvidenceAt: latestDate(
-          commentStats?.latestAt,
-          documentStats?.latestAt,
-          workProductStats?.latestAt,
-          workspaceOperationStats?.latestAt,
-          activityStats?.latestAt,
-          eventStats?.latestAt,
-        ),
-      },
-    };
-  }
-
-  async function classifyAndPersistRunLiveness(
-    run: typeof heartbeatRuns.$inferSelect,
-    resultJson?: Record<string, unknown> | null,
-  ) {
-    const classification = classifyRunLiveness(await buildRunLivenessInput(run, resultJson));
-    return db
-      .update(heartbeatRuns)
-      .set({
-        livenessState: classification.livenessState,
-        livenessReason: classification.livenessReason,
-        continuationAttempt: classification.continuationAttempt,
-        lastUsefulActionAt: classification.lastUsefulActionAt,
-        nextAction: classification.nextAction,
-        updatedAt: new Date(),
-      })
-      .where(eq(heartbeatRuns.id, run.id))
-      .returning()
-      .then((rows) => rows[0] ?? null);
-  }
-
-  async function reapOrphanedRuns(opts?: { staleThresholdMs?: number }) {
+  async function reapOrphanedRuns(opts?: { staleThresholdMs?: number; detachedGraceSec?: number }) {
     const staleThresholdMs = opts?.staleThresholdMs ?? 0;
     const now = new Date();
 
@@ -4368,6 +4154,8 @@ export function heartbeatService(db: Db, options: HeartbeatServiceOptions = {}) 
       const tracksLocalChild = isTrackedLocalChildProcessAdapter(adapterType);
       const processPidAlive = tracksLocalChild && run.processPid && isProcessAlive(run.processPid);
       const processGroupAlive = tracksLocalChild && run.processGroupId && isProcessGroupAlive(run.processGroupId);
+      let terminatedViaGraceWindow = false;
+
       if (processPidAlive) {
         if (run.errorCode !== DETACHED_PROCESS_ERROR_CODE) {
           const detachedMessage = `Lost in-memory process handle, but child pid ${run.processPid} is still alive`;
@@ -4386,12 +4174,48 @@ export function heartbeatService(db: Db, options: HeartbeatServiceOptions = {}) 
               },
             });
           }
+          continue;
         }
-        continue;
+
+        // Already flagged detached — check grace window before reaping
+        const detachedSinceMs = run.updatedAt
+          ? now.getTime() - new Date(run.updatedAt).getTime()
+          : Infinity;
+        const graceMs = (opts?.detachedGraceSec ?? DETACHED_PROCESS_GRACE_SEC) * 1000;
+        if (detachedSinceMs < graceMs) {
+          continue;
+        }
+
+        // Grace window exceeded — terminate orphaned process tree and fall through to reap
+        const elapsedSec = Math.round(detachedSinceMs / 1000);
+        const reaperMessage = `Orphan reap: child pid ${run.processPid} held detached handle for ${elapsedSec}s; terminating process tree`;
+        const preReapRun = await setRunStatus(run.id, "running", {
+          error: reaperMessage,
+          errorCode: DETACHED_PROCESS_ERROR_CODE,
+        });
+        if (preReapRun) {
+          await appendRunEvent(preReapRun, await nextRunEventSeq(preReapRun.id), {
+            eventType: "lifecycle",
+            stream: "system",
+            level: "warn",
+            message: reaperMessage,
+            payload: {
+              processPid: run.processPid,
+              ...(run.processGroupId ? { processGroupId: run.processGroupId } : {}),
+              detachedSinceMs: Math.round(detachedSinceMs),
+            },
+          });
+        }
+        await terminateHeartbeatRunProcess({
+          pid: run.processPid,
+          processGroupId: run.processGroupId,
+        });
+        terminatedViaGraceWindow = true;
+        // Fall through to the finalization code below
       }
 
       let descendantOnlyCleanup = false;
-      if (processGroupAlive) {
+      if (processGroupAlive && !terminatedViaGraceWindow) {
         descendantOnlyCleanup = true;
         await terminateHeartbeatRunProcess({
           pid: run.processPid,

@@ -1,4 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { NextActionsPanel } from "../components/NextActionsPanel";
+import { BlockersHero } from "../components/BlockersHero";
 import { Link, useLocation, useNavigate } from "@/lib/router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { INBOX_MINE_ISSUE_STATUS_FILTER } from "@paperclipai/shared";
@@ -113,6 +115,7 @@ import {
   getLatestFailedRunsByAgent,
   matchesInboxIssueSearch,
   getRecentTouchedIssues,
+  issueLastActivityTimestamp,
   isInboxEntityDismissed,
   isMineInboxTab,
   loadCollapsedInboxGroupKeys,
@@ -650,7 +653,7 @@ function JoinRequestInboxRow({
 }
 
 export function Inbox() {
-  const { selectedCompanyId } = useCompany();
+  const { selectedCompanyId, selectedCompany } = useCompany();
   const { setBreadcrumbs } = useBreadcrumbs();
   const { isMobile } = useSidebar();
   const navigate = useNavigate();
@@ -826,6 +829,7 @@ export function Inbox() {
     queryFn: () => heartbeatsApi.liveRunsForCompany(selectedCompanyId!),
     enabled: !!selectedCompanyId,
     refetchInterval: 5000,
+    refetchIntervalInBackground: false,
   });
   const liveIssueIds = useMemo(() => collectLiveIssueIds(liveRuns), [liveRuns]);
   const { data: companyMembers } = useQuery({
@@ -835,16 +839,12 @@ export function Inbox() {
   });
   const currentUserId = session?.user.id ?? session?.session.userId ?? null;
 
-  const companyUserLabelMap = useMemo(
-    () => buildCompanyUserLabelMap(companyMembers?.users),
-    [companyMembers?.users],
+  // Mine tab hides completed work so the list reflects what's still actionable.
+  // "Recent" / "All" tabs keep their broader view via `touchedIssues`.
+  const mineIssues = useMemo(
+    () => getRecentTouchedIssues(mineIssuesRaw.filter((issue) => issue.status !== "done")),
+    [mineIssuesRaw],
   );
-  const companyUserProfileMap = useMemo(
-    () => buildCompanyUserProfileMap(companyMembers?.users),
-    [companyMembers?.users],
-  );
-
-  const mineIssues = useMemo(() => getRecentTouchedIssues(mineIssuesRaw), [mineIssuesRaw]);
   const touchedIssues = useMemo(() => getRecentTouchedIssues(touchedIssuesRaw), [touchedIssuesRaw]);
   const visibleMineIssues = useMemo(
     () => applyIssueFilters(mineIssues, issueFilters, currentUserId, true, liveIssueIds),
@@ -920,9 +920,28 @@ export function Inbox() {
   }, [agents, currentUserId, mineIssues, touchedIssues]);
   const issuesToRender = useMemo(
     () => {
-      if (tab === "mine") return visibleMineIssues;
-      if (tab === "unread") return unreadTouchedIssues;
-      return visibleTouchedIssues;
+      // Base selection per tab
+      let base: Issue[];
+      if (tab === "mine") base = visibleMineIssues;
+      else if (tab === "unread") base = unreadTouchedIssues;
+      else if (tab === "recent") {
+        const cutoffMs = Date.now() - 48 * 60 * 60 * 1000;
+        base = visibleTouchedIssues.filter(
+          (issue) => issueLastActivityTimestamp(issue) >= cutoffMs,
+        );
+      } else {
+        base = visibleTouchedIssues;
+      }
+
+      // Stable two-key sort: unread first, then most-recent-activity desc.
+      // `.slice()` + stable `Array.prototype.sort` preserves the underlying
+      // `sortIssuesByMostRecentActivity` ordering within each unread bucket.
+      return base.slice().sort((a, b) => {
+        const au = a.isUnreadForMe ? 0 : 1;
+        const bu = b.isUnreadForMe ? 0 : 1;
+        if (au !== bu) return au - bu;
+        return issueLastActivityTimestamp(b) - issueLastActivityTimestamp(a);
+      });
     },
     [tab, visibleMineIssues, visibleTouchedIssues, unreadTouchedIssues],
   );
@@ -1392,6 +1411,11 @@ export function Inbox() {
     onSuccess: ({ newRun, originalRun }) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.heartbeats(originalRun.companyId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.heartbeats(originalRun.companyId, originalRun.agentId) });
+      // Dismiss the failed-run row from the inbox view — the operator just
+      // acted on it (kicked off a retry), so it shouldn't reappear when they
+      // navigate back from the new-run page. Without this, the row hangs
+      // around until the user manually refreshes. See Inbox bug 2026-04-26.
+      dismissInboxItem(`run:${originalRun.id}`);
       navigate(`/agents/${originalRun.agentId}/runs/${newRun.id}`);
     },
     onSettled: (_data, _error, run) => {
@@ -1872,7 +1896,9 @@ export function Inbox() {
   const activeIssueFilterCount = countActiveIssueFilters(issueFilters, true);
   return (
     <div className="space-y-6">
-      <div className="space-y-2">
+      <BlockersHero />
+      <NextActionsPanel companyPrefix={selectedCompany?.issuePrefix} />
+      <div className="space-y-2 rounded-xl border border-border/60 bg-background/30 p-4 shadow-[0_1px_0_rgba(255,255,255,0.04)_inset,0_24px_60px_-30px_rgba(0,0,0,0.45)]">
         {/* Search — full-width row on mobile, inline on desktop */}
         <div className="relative sm:hidden">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -1905,18 +1931,28 @@ export function Inbox() {
         <div className="flex flex-wrap items-center justify-between gap-2">
         <Tabs value={tab} onValueChange={(value) => navigate(`/inbox/${value}`)}>
           <PageTabBar
-            items={[
-              {
-                value: "mine",
-                label: "Mine",
-              },
-              {
-                value: "recent",
-                label: "Recent",
-              },
-              { value: "unread", label: "Unread" },
-              { value: "all", label: "All" },
-            ]}
+            items={(() => {
+              const recentCutoffMs = Date.now() - 48 * 60 * 60 * 1000;
+              const recentCount = visibleTouchedIssues.filter(
+                (issue) => issueLastActivityTimestamp(issue) >= recentCutoffMs,
+              ).length;
+              const mkLabel = (text: string, n: number) => (
+                <span className="inline-flex items-center gap-1.5">
+                  <span>{text}</span>
+                  {n > 0 && (
+                    <span className="numeric rounded-md bg-white/[0.06] px-1 py-0.5 text-[10px] font-mono tabular-nums text-muted-foreground/70">
+                      {n}
+                    </span>
+                  )}
+                </span>
+              );
+              return [
+                { value: "mine", label: mkLabel("Mine", visibleMineIssues.length) },
+                { value: "recent", label: mkLabel("Recent", recentCount) },
+                { value: "unread", label: mkLabel("Unread", unreadTouchedIssues.length) },
+                { value: "all", label: mkLabel("All", visibleTouchedIssues.length) },
+              ];
+            })()}
           />
         </Tabs>
 

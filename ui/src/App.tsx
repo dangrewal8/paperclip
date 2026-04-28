@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation, useParams } from "@/lib/router";
 import { Button } from "@/components/ui/button";
 import { Layout } from "./components/Layout";
@@ -13,6 +14,7 @@ import { ProjectDetail } from "./pages/ProjectDetail";
 import { ProjectWorkspaceDetail } from "./pages/ProjectWorkspaceDetail";
 import { Workspaces } from "./pages/Workspaces";
 import { Issues } from "./pages/Issues";
+import { Recap } from "./pages/Recap";
 import { IssueDetail } from "./pages/IssueDetail";
 import { Routines } from "./pages/Routines";
 import { RoutineDetail } from "./pages/RoutineDetail";
@@ -31,7 +33,10 @@ import { CompanyInvites } from "./pages/CompanyInvites";
 import { CompanySkills } from "./pages/CompanySkills";
 import { CompanyExport } from "./pages/CompanyExport";
 import { CompanyImport } from "./pages/CompanyImport";
-import { DesignGuide } from "./pages/DesignGuide";
+// Dev-only design + UX lab pages — lazy so they don't bloat the main bundle.
+const DesignGuide = lazy(() =>
+  import("./pages/DesignGuide").then((m) => ({ default: m.DesignGuide })),
+);
 import { InstanceGeneralSettings } from "./pages/InstanceGeneralSettings";
 import { InstanceAccess } from "./pages/InstanceAccess";
 import { InstanceSettings } from "./pages/InstanceSettings";
@@ -41,6 +46,12 @@ import { PluginManager } from "./pages/PluginManager";
 import { PluginSettings } from "./pages/PluginSettings";
 import { AdapterManager } from "./pages/AdapterManager";
 import { PluginPage } from "./pages/PluginPage";
+const IssueChatUxLab = lazy(() =>
+  import("./pages/IssueChatUxLab").then((m) => ({ default: m.IssueChatUxLab })),
+);
+const RunTranscriptUxLab = lazy(() =>
+  import("./pages/RunTranscriptUxLab").then((m) => ({ default: m.RunTranscriptUxLab })),
+);
 import { OrgChart } from "./pages/OrgChart";
 import { NewAgent } from "./pages/NewAgent";
 import { AuthPage } from "./pages/Auth";
@@ -92,6 +103,7 @@ function boardRoutes() {
       <Route path="projects/:projectId/budget" element={<ProjectDetail />} />
       <Route path="workspaces" element={<Workspaces />} />
       <Route path="issues" element={<Issues />} />
+      <Route path="recap" element={<Recap />} />
       <Route path="issues/all" element={<Navigate to="/issues" replace />} />
       <Route path="issues/active" element={<Navigate to="/issues" replace />} />
       <Route path="issues/backlog" element={<Navigate to="/issues" replace />} />
@@ -119,8 +131,30 @@ function boardRoutes() {
       <Route path="inbox/all" element={<Inbox />} />
       <Route path="inbox/requests" element={<JoinRequestQueue />} />
       <Route path="inbox/new" element={<Navigate to="/inbox/mine" replace />} />
-      <Route path="u/:userSlug" element={<UserProfile />} />
-      <Route path="design-guide" element={<DesignGuide />} />
+      <Route
+        path="design-guide"
+        element={
+          <Suspense fallback={null}>
+            <DesignGuide />
+          </Suspense>
+        }
+      />
+      <Route
+        path="tests/ux/chat"
+        element={
+          <Suspense fallback={null}>
+            <IssueChatUxLab />
+          </Suspense>
+        }
+      />
+      <Route
+        path="tests/ux/runs"
+        element={
+          <Suspense fallback={null}>
+            <RunTranscriptUxLab />
+          </Suspense>
+        }
+      />
       <Route path="instance/settings/adapters" element={<AdapterManager />} />
       <Route path=":pluginRoutePath" element={<PluginPage />} />
       <Route path="*" element={<NotFoundPage scope="board" />} />

@@ -15,10 +15,10 @@ import type { Approval, Agent } from "@paperclipai/shared";
 import { cn } from "@/lib/utils";
 
 function statusIcon(status: string) {
-  if (status === "approved") return <CheckCircle2 className="h-3.5 w-3.5 text-green-600 dark:text-green-400" />;
-  if (status === "rejected") return <XCircle className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />;
-  if (status === "revision_requested") return <Clock className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />;
-  if (status === "pending") return <Clock className="h-3.5 w-3.5 text-yellow-600 dark:text-yellow-400" />;
+  if (status === "approved") return <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400/85" />;
+  if (status === "rejected") return <XCircle className="h-3.5 w-3.5 text-rose-400/85" />;
+  if (status === "revision_requested") return <Clock className="h-3.5 w-3.5 text-amber-400/85" />;
+  if (status === "pending") return <Clock className="h-3.5 w-3.5 text-amber-400/75" />;
   return null;
 }
 
@@ -114,7 +114,7 @@ export function ApprovalCard({
               <>
                 <Button
                   size="sm"
-                  className="bg-green-700 hover:bg-green-600 text-white"
+                  className="bg-emerald-500/85 hover:bg-emerald-500 text-white"
                   onClick={onApprove}
                   disabled={isPending}
                 >

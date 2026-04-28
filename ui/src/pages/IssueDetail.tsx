@@ -70,7 +70,7 @@ import { AgentIcon } from "../components/AgentIconPicker";
 import { IssueReferenceActivitySummary } from "../components/IssueReferenceActivitySummary";
 import { IssueRelatedWorkPanel } from "../components/IssueRelatedWorkPanel";
 import { IssueProperties } from "../components/IssueProperties";
-import { IssueRunLedger } from "../components/IssueRunLedger";
+import { RelatedIssuesPanel } from "../components/RelatedIssuesPanel";
 import { IssueWorkspaceCard } from "../components/IssueWorkspaceCard";
 import type { MentionOption } from "../components/MarkdownEditor";
 import { ImageGalleryModal } from "../components/ImageGalleryModal";
@@ -3193,6 +3193,8 @@ export function IssueDetail() {
           </Button>
         </div>
       )}
+
+      <RelatedIssuesPanel focal={issue} />
 
       <IssueDocumentsSection
         issue={issue}

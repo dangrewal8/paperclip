@@ -56,3 +56,8 @@ tests/release-smoke/test-results/
 tests/release-smoke/playwright-report/
 .superset/
 .claude/worktrees/
+.gstack/
+ui/.env.local
+ui/.env*.local
+/200
+/200,

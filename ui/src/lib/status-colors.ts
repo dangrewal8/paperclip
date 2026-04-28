@@ -11,11 +11,11 @@
 
 /** StatusIcon circle: text + border classes */
 export const issueStatusIcon: Record<string, string> = {
-  backlog: "text-muted-foreground border-muted-foreground",
-  todo: "text-blue-600 border-blue-600 dark:text-blue-400 dark:border-blue-400",
-  in_progress: "text-yellow-600 border-yellow-600 dark:text-yellow-400 dark:border-yellow-400",
-  in_review: "text-violet-600 border-violet-600 dark:text-violet-400 dark:border-violet-400",
-  done: "text-green-600 border-green-600 dark:text-green-400 dark:border-green-400",
+  backlog: "text-muted-foreground/60 border-muted-foreground/50",
+  todo: "text-muted-foreground border-muted-foreground",
+  in_progress: "text-sky-600 border-sky-600 dark:text-sky-400 dark:border-sky-400",
+  in_review: "text-amber-600 border-amber-600 dark:text-amber-400 dark:border-amber-400",
+  done: "text-emerald-600 border-emerald-600 dark:text-emerald-400 dark:border-emerald-400",
   cancelled: "text-neutral-500 border-neutral-500",
   blocked: "text-red-600 border-red-600 dark:text-red-400 dark:border-red-400",
 };
@@ -24,11 +24,11 @@ export const issueStatusIconDefault = "text-muted-foreground border-muted-foregr
 
 /** Text-only color for issue statuses (dropdowns, labels) */
 export const issueStatusText: Record<string, string> = {
-  backlog: "text-muted-foreground",
-  todo: "text-blue-600 dark:text-blue-400",
-  in_progress: "text-yellow-600 dark:text-yellow-400",
-  in_review: "text-violet-600 dark:text-violet-400",
-  done: "text-green-600 dark:text-green-400",
+  backlog: "text-muted-foreground/70",
+  todo: "text-muted-foreground",
+  in_progress: "text-sky-600 dark:text-sky-400",
+  in_review: "text-amber-600 dark:text-amber-400",
+  done: "text-emerald-600 dark:text-emerald-400",
   cancelled: "text-neutral-500",
   blocked: "text-red-600 dark:text-red-400",
 };
@@ -39,71 +39,135 @@ export const issueStatusTextDefault = "text-muted-foreground";
 // Badge colors — used by StatusBadge for all entity types
 // ---------------------------------------------------------------------------
 
+// Low-chroma dark-first palette. Pairs tinted backgrounds with matching
+// foreground hues so the badge reads as a status chip, not a highlighter.
+const tintEmerald = "bg-emerald-500/10 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300";
+const tintSky = "bg-sky-500/10 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300";
+const tintAmber = "bg-amber-500/10 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300";
+const tintRed = "bg-red-500/10 text-red-700 dark:bg-red-500/15 dark:text-red-300";
+const tintOrange = "bg-orange-500/10 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300";
+const tintMuted = "bg-white/5 text-muted-foreground";
+
 export const statusBadge: Record<string, string> = {
   // Agent statuses
-  active: "bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-300",
-  running: "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/50 dark:text-cyan-300",
-  scheduled_retry: "bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300",
-  paused: "bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300",
-  idle: "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/50 dark:text-yellow-300",
-  archived: "bg-muted text-muted-foreground",
+  active: tintEmerald,
+  running: tintEmerald,
+  paused: tintOrange,
+  idle: tintMuted,
+  archived: tintMuted,
 
   // Goal statuses
-  planned: "bg-muted text-muted-foreground",
-  achieved: "bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-300",
-  completed: "bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-300",
+  planned: tintMuted,
+  achieved: tintEmerald,
+  completed: tintEmerald,
 
   // Run statuses
-  failed: "bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300",
-  timed_out: "bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300",
-  succeeded: "bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-300",
-  error: "bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300",
-  terminated: "bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300",
-  pending: "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/50 dark:text-yellow-300",
+  failed: tintRed,
+  timed_out: tintOrange,
+  succeeded: tintEmerald,
+  error: tintRed,
+  terminated: tintRed,
+  pending: tintAmber,
 
   // Approval statuses
-  pending_approval: "bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300",
-  revision_requested: "bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300",
-  approved: "bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-300",
-  rejected: "bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300",
+  pending_approval: tintAmber,
+  revision_requested: tintAmber,
+  approved: tintEmerald,
+  rejected: tintRed,
 
-  // Issue statuses — consistent hues with issueStatusIcon above
-  backlog: "bg-muted text-muted-foreground",
-  todo: "bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300",
-  in_progress: "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/50 dark:text-yellow-300",
-  in_review: "bg-violet-100 text-violet-700 dark:bg-violet-900/50 dark:text-violet-300",
-  blocked: "bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300",
-  done: "bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-300",
-  cancelled: "bg-muted text-muted-foreground",
+  // Issue statuses — aligned with the Kanban column tones.
+  backlog: tintMuted,
+  todo: tintMuted,
+  in_progress: tintSky,
+  in_review: tintAmber,
+  blocked: tintRed,
+  done: tintEmerald,
+  cancelled: tintMuted,
 };
 
-export const statusBadgeDefault = "bg-muted text-muted-foreground";
+export const statusBadgeDefault = tintMuted;
 
 // ---------------------------------------------------------------------------
 // Agent status dot — solid background for small indicator dots
 // ---------------------------------------------------------------------------
 
 export const agentStatusDot: Record<string, string> = {
-  running: "bg-cyan-400 animate-pulse",
-  active: "bg-green-400",
-  paused: "bg-yellow-400",
-  idle: "bg-yellow-400",
+  running: "bg-emerald-500",
+  active: "bg-emerald-500",
+  paused: "bg-orange-400",
+  idle: "bg-muted-foreground/50",
   pending_approval: "bg-amber-400",
-  error: "bg-red-400",
-  archived: "bg-neutral-400",
+  error: "bg-red-500",
+  archived: "bg-muted-foreground/40",
 };
 
-export const agentStatusDotDefault = "bg-neutral-400";
+export const agentStatusDotDefault = "bg-muted-foreground/50";
 
 // ---------------------------------------------------------------------------
 // Priority colors
 // ---------------------------------------------------------------------------
 
 export const priorityColor: Record<string, string> = {
-  critical: "text-red-600 dark:text-red-400",
-  high: "text-orange-600 dark:text-orange-400",
-  medium: "text-yellow-600 dark:text-yellow-400",
-  low: "text-blue-600 dark:text-blue-400",
+  critical: "text-rose-400/85",
+  high: "text-amber-400/85",
+  medium: "text-amber-400/65",
+  low: "text-sky-400/70",
 };
 
-export const priorityColorDefault = "text-yellow-600 dark:text-yellow-400";
+export const priorityColorDefault = "text-muted-foreground/55";
+
+// ---------------------------------------------------------------------------
+// Clinical tone vocabulary
+// ---------------------------------------------------------------------------
+
+/**
+ * Semantic tone for low-chroma dark-theme indicators. Five buckets keyed by
+ * intent, not by color name. Use these everywhere a small dot, badge, or
+ * accent text needs to carry status signal at the NextActionsPanel register.
+ *
+ * NEVER reach for /500 or /600 saturated tones in user-facing surfaces; they
+ * read as alert sirens against the dark theme. Always /400 alpha.
+ */
+export type Tone = "active" | "warn" | "danger" | "ok" | "muted";
+
+export const toneDot: Record<Tone, string> = {
+  active: "bg-emerald-400/70",
+  warn: "bg-amber-400/70",
+  danger: "bg-rose-400/75",
+  ok: "bg-sky-400/60",
+  muted: "bg-muted-foreground/25",
+};
+
+export const toneText: Record<Tone, string> = {
+  active: "text-emerald-400/85",
+  warn: "text-amber-400/85",
+  danger: "text-rose-400/85",
+  ok: "text-sky-400/85",
+  muted: "text-muted-foreground/65",
+};
+
+export const toneBorder: Record<Tone, string> = {
+  active: "border-emerald-400/35",
+  warn: "border-amber-400/30",
+  danger: "border-rose-400/30",
+  ok: "border-sky-400/30",
+  muted: "border-border/35",
+};
+
+/** Map an issue status to its canonical tone. */
+export function issueStatusTone(status: string): Tone {
+  if (status === "blocked") return "danger";
+  if (status === "in_review") return "warn";
+  if (status === "in_progress") return "ok";
+  if (status === "done") return "active";
+  return "muted";
+}
+
+/** Map a heartbeat run status to its canonical tone. */
+export function runStatusTone(status: string): Tone {
+  if (status === "running") return "ok";
+  if (status === "succeeded") return "active";
+  if (status === "failed" || status === "timed_out") return "danger";
+  if (status === "queued" || status === "pending") return "warn";
+  return "muted";
+}
