@@ -246,12 +246,16 @@ export function useLiveRunTranscripts({
       }
     };
 
+    // Queued runs have no log file yet — don't poll them or we get a tight
+    // 404 loop until the run actually starts.
+    const pollableRuns = normalizedRuns.filter((run) => run.status !== "queued");
+
     const readAll = async () => {
-      await Promise.all(normalizedRuns.map((run) => readRunLog(run)));
+      await Promise.all(pollableRuns.map((run) => readRunLog(run)));
     };
 
     void readAll();
-    const activeRuns = normalizedRuns.filter((run) => !isTerminalStatus(run.status));
+    const activeRuns = pollableRuns.filter((run) => !isTerminalStatus(run.status));
     const interval = activeRuns.length > 0 && logPollIntervalMs > 0
       ? window.setInterval(() => {
           void Promise.all(activeRuns.map((run) => readRunLog(run)));
