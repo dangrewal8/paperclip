@@ -213,9 +213,13 @@ export function Issues() {
     bump();
   }, []);
 
-  if (!selectedCompanyId) {
-    return <EmptyState icon={CircleDot} message="Select a company to view issues." />;
-  }
+  const applySavedSearch = useCallback((search: string) => {
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    url.search = search ? (search.startsWith("?") ? search : `?${search}`) : "";
+    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+    bump();
+  }, []);
 
   const viewToggle = (
     <SegmentedControl<IssuesViewMode>
@@ -263,14 +267,6 @@ export function Issues() {
       valueLabel: projectNameOf(projects, projectFilter) ?? projectFilter.slice(0, 8),
     });
   }
-
-  const applySavedSearch = useCallback((search: string) => {
-    if (typeof window === "undefined") return;
-    const url = new URL(window.location.href);
-    url.search = search ? (search.startsWith("?") ? search : `?${search}`) : "";
-    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
-    bump();
-  }, []);
 
   const currentSearch = (() => {
     if (typeof window === "undefined") return "";
@@ -371,6 +367,11 @@ export function Issues() {
     }
     return Array.from(groups.entries()).map(([key, v]) => ({ key, ...v }));
   }, [groupSearchFilteredIssues, groupBy, agents, projects]);
+
+  // Bail out only after all hooks have run (Rules of Hooks).
+  if (!selectedCompanyId) {
+    return <EmptyState icon={CircleDot} message="Select a company to view issues." />;
+  }
 
   // Board view — filters + swimlanes. Status grouping is the implicit column axis
   // so we map "status" groupBy to "none" (avoids a redundant single-lane render).
