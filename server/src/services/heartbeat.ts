@@ -59,7 +59,34 @@ import {
 import {
   buildHeartbeatRunStopMetadata,
   mergeHeartbeatRunStopMetadata,
+  type HeartbeatRunOutcome,
 } from "./heartbeat-stop-metadata.js";
+
+// Local wrapper used across heartbeat finalization paths. Combines
+// buildHeartbeatRunStopMetadata + mergeHeartbeatRunStopMetadata so callers
+// get a single resultJson out of an outcome + adapter shape. Without it, the
+// reapOrphanedRuns path threw `ReferenceError: mergeRunStopMetadataForAgent
+// is not defined` on every zombie, which silently aborted the sweep and
+// kept stale runs in `running` state forever (the actual MISA-543 root
+// cause behind the entire orphan-zombie cluster).
+function mergeRunStopMetadataForAgent(
+  agent: { adapterType: string; adapterConfig: Record<string, unknown> | null | undefined },
+  outcome: HeartbeatRunOutcome,
+  options: {
+    resultJson?: Record<string, unknown> | null | undefined;
+    errorCode?: string | null;
+    errorMessage?: string | null;
+  },
+): Record<string, unknown> {
+  const metadata = buildHeartbeatRunStopMetadata({
+    adapterType: agent.adapterType,
+    adapterConfig: agent.adapterConfig ?? null,
+    outcome,
+    errorCode: options.errorCode ?? null,
+    errorMessage: options.errorMessage ?? null,
+  });
+  return mergeHeartbeatRunStopMetadata(options.resultJson ?? null, metadata);
+}
 import {
   classifyRunLiveness,
   type RunLivenessClassificationInput,
