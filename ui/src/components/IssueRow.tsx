@@ -121,6 +121,7 @@ function IssueRowImpl({
                   className={selectedStatusClass}
                 />
               </span>
+              {checklistStep}
               <span className="numeric shrink-0 font-mono text-xs text-muted-foreground">
                 {identifier}
               </span>
