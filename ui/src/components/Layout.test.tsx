@@ -4,6 +4,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { Layout } from "./Layout";
 
 const mockHealthApi = vi.hoisted(() => ({
@@ -20,11 +21,16 @@ const mockSetSidebarOpen = vi.hoisted(() => vi.fn());
 let currentPathname = "/PAP/dashboard";
 
 vi.mock("@/lib/router", () => ({
+  Link: ({ children, ...props }: React.ComponentProps<"a">) => <a {...props}>{children}</a>,
   Outlet: () => <div>Outlet content</div>,
   useLocation: () => ({ pathname: currentPathname, search: "", hash: "", state: null }),
   useNavigate: () => mockNavigate,
   useNavigationType: () => "PUSH",
   useParams: () => ({ companyPrefix: "PAP" }),
+}));
+
+vi.mock("./LiveAgentsTray", () => ({
+  LiveAgentsTray: () => null,
 }));
 
 vi.mock("./CompanyRail", () => ({
@@ -105,6 +111,23 @@ vi.mock("../context/DialogContext", () => ({
 vi.mock("../context/PanelContext", () => ({
   usePanel: () => ({
     togglePanelVisible: vi.fn(),
+  }),
+}));
+
+vi.mock("../context/ThemeContext", () => ({
+  useTheme: () => ({
+    theme: "dark",
+    setTheme: vi.fn(),
+    toggleTheme: vi.fn(),
+  }),
+  ThemeProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+
+vi.mock("../context/GeneralSettingsContext", () => ({
+  GeneralSettingsProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  useGeneralSettings: () => ({
+    settings: { keyboardShortcuts: false },
+    updateSettings: vi.fn(),
   }),
 }));
 
@@ -201,7 +224,9 @@ describe("Layout", () => {
     await act(async () => {
       root.render(
         <QueryClientProvider client={queryClient}>
-          <Layout />
+          <TooltipProvider>
+            <Layout />
+          </TooltipProvider>
         </QueryClientProvider>,
       );
     });
@@ -221,7 +246,7 @@ describe("Layout", () => {
     });
   });
 
-  it("renders the company settings sidebar on company settings routes", async () => {
+  it("renders the main company sidebar on company settings routes", async () => {
     currentPathname = "/PAP/company/settings/access";
     const root = createRoot(container);
     const queryClient = new QueryClient({
@@ -231,16 +256,21 @@ describe("Layout", () => {
     await act(async () => {
       root.render(
         <QueryClientProvider client={queryClient}>
-          <Layout />
+          <TooltipProvider>
+            <Layout />
+          </TooltipProvider>
         </QueryClientProvider>,
       );
     });
     await flushReact();
     await flushReact();
 
-    expect(container.textContent).toContain("Company settings sidebar");
+    // Layout shows the main Sidebar for any non-/instance/* route, including
+    // /<prefix>/company/settings/*. Per-page settings nav lives inside the
+    // outlet (CompanySettingsNav), not in a dedicated Layout sidebar.
+    expect(container.textContent).toContain("Main company nav");
     expect(container.textContent).not.toContain("Instance sidebar");
-    expect(container.textContent).not.toContain("Main company nav");
+    expect(container.textContent).not.toContain("Company settings sidebar");
 
     await act(async () => {
       root.unmount();
