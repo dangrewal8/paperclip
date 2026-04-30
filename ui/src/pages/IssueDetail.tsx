@@ -1021,7 +1021,7 @@ function IssueDetailActivityTab({
   );
 }
 
-export function IssueDetail() {
+export function IssueDetailLegacy() {
   const { issueId } = useParams<{ issueId: string }>();
   const { selectedCompanyId } = useCompany();
   const { openNewIssue } = useDialog();
@@ -3649,4 +3649,12 @@ export function IssueDetail() {
       <ScrollToBottom />
     </div>
   );
+}
+
+import { useNewUi } from "@/context/NewUiFlagContext";
+import { IssueDetailV2 } from "./v2/IssueDetailV2";
+
+export function IssueDetail() {
+  const newUi = useNewUi();
+  return newUi ? <IssueDetailV2 /> : <IssueDetailLegacy />;
 }
