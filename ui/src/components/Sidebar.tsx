@@ -197,10 +197,10 @@ function LiveAgentsPill({
       </span>
       <span className="flex flex-1 items-center gap-2">
         <span className="relative inline-flex h-1.5 w-1.5 shrink-0">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/80 opacity-70" />
-          <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/20 opacity-50" />
+          <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400/55" />
         </span>
-        <span className="numeric text-foreground/85">
+        <span className="numeric text-foreground/75">
           {liveRuns.length} live
           {extra > 0 && ` · +${extra}`}
         </span>

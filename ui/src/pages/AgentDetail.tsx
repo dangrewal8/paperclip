@@ -73,6 +73,7 @@ import {
   ArrowLeft,
   HelpCircle,
   FolderOpen,
+  X,
 } from "lucide-react";
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -1226,7 +1227,7 @@ function LatestRunCard({ runs, agentId }: { runs: HeartbeatRun[]; agentId: strin
         to={`/agents/${agentId}/runs/${run.id}`}
         className={cn(
           "block border rounded-lg p-4 space-y-2 w-full no-underline transition-colors hover:bg-muted/50 cursor-pointer",
-          isLive ? "border-cyan-500/30 shadow-[0_0_12px_rgba(6,182,212,0.08)]" : "border-border"
+          isLive ? "border-sky-400/20" : "border-border"
         )}
       >
         <div className="flex items-center gap-2">
@@ -1235,10 +1236,10 @@ function LatestRunCard({ runs, agentId }: { runs: HeartbeatRun[]; agentId: strin
           <span className="font-mono text-xs text-muted-foreground">{run.id.slice(0, 8)}</span>
           <span className={cn(
             "inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium",
-            run.invocationSource === "timer" ? "bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300"
-              : run.invocationSource === "assignment" ? "bg-violet-100 text-violet-700 dark:bg-violet-900/50 dark:text-violet-300"
-              : run.invocationSource === "on_demand" ? "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/50 dark:text-cyan-300"
-              : "bg-muted text-muted-foreground"
+            run.invocationSource === "timer" ? "bg-sky-400/10 text-sky-300/85"
+              : run.invocationSource === "assignment" ? "bg-violet-400/10 text-violet-300/80"
+              : run.invocationSource === "on_demand" ? "bg-cyan-400/10 text-cyan-300/80"
+              : "bg-white/[0.04] text-muted-foreground"
           )}>
             {sourceLabels[run.invocationSource] ?? run.invocationSource}
           </span>
@@ -2212,8 +2213,9 @@ function PromptsTab({
                   variant="ghost"
                   className="h-7 w-7"
                   onClick={() => setShowFilePanel(false)}
+                  aria-label="Close file panel"
                 >
-                  ✕
+                  <X className="h-3.5 w-3.5" />
                 </Button>
               )}
             </div>
@@ -2899,10 +2901,10 @@ function RunListItem({ run, isSelected, agentId }: { run: HeartbeatRun; isSelect
         </span>
         <span className={cn(
           "inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium shrink-0",
-          run.invocationSource === "timer" ? "bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300"
-            : run.invocationSource === "assignment" ? "bg-violet-100 text-violet-700 dark:bg-violet-900/50 dark:text-violet-300"
-            : run.invocationSource === "on_demand" ? "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/50 dark:text-cyan-300"
-            : "bg-muted text-muted-foreground"
+          run.invocationSource === "timer" ? "bg-sky-400/10 text-sky-300/85"
+            : run.invocationSource === "assignment" ? "bg-violet-400/10 text-violet-300/80"
+            : run.invocationSource === "on_demand" ? "bg-cyan-400/10 text-cyan-300/80"
+            : "bg-white/[0.04] text-muted-foreground"
         )}>
           {sourceLabels[run.invocationSource] ?? run.invocationSource}
         </span>

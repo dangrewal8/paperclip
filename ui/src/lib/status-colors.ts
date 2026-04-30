@@ -131,11 +131,11 @@ export const priorityColorDefault = "text-muted-foreground/55";
 export type Tone = "active" | "warn" | "danger" | "ok" | "muted";
 
 export const toneDot: Record<Tone, string> = {
-  active: "bg-emerald-400/70",
-  warn: "bg-amber-400/70",
-  danger: "bg-rose-400/75",
-  ok: "bg-sky-400/60",
-  muted: "bg-muted-foreground/25",
+  active: "bg-emerald-400/55",
+  warn: "bg-amber-400/55",
+  danger: "bg-rose-400/60",
+  ok: "bg-sky-400/45",
+  muted: "bg-muted-foreground/20",
 };
 
 export const toneText: Record<Tone, string> = {

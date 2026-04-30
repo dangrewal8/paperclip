@@ -61,8 +61,8 @@ export function SidebarNavItem({
           className={cn(
             "ml-auto rounded-full px-1.5 py-0.5 text-[10px] font-medium leading-none",
             textBadgeTone === "amber"
-              ? "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400"
-              : "bg-muted text-muted-foreground",
+              ? "bg-amber-400/12 text-amber-300/85"
+              : "bg-white/[0.04] text-muted-foreground",
           )}
         >
           {textBadge}
@@ -70,11 +70,11 @@ export function SidebarNavItem({
       )}
       {liveCount != null && liveCount > 0 && (
         <span className="ml-auto flex items-center gap-1.5">
-          <span className="relative flex h-2 w-2">
-            <span className="animate-pulse absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75" />
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-500" />
+          <span className="relative flex h-1.5 w-1.5">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400/25" />
+            <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400/55" />
           </span>
-          <span className="text-[11px] font-medium text-blue-600 dark:text-blue-400">{liveCount} live</span>
+          <span className="numeric text-[10.5px] font-medium tracking-tight text-emerald-300/75">{liveCount} live</span>
         </span>
       )}
       {badge != null && badge > 0 && (
@@ -82,8 +82,8 @@ export function SidebarNavItem({
           className={cn(
             "ml-auto rounded-full px-1.5 py-0.5 text-xs leading-none",
             badgeTone === "danger"
-              ? "bg-red-600/90 text-red-50"
-              : "bg-primary text-primary-foreground",
+              ? "bg-rose-400/15 text-rose-300/90 ring-1 ring-inset ring-rose-400/25"
+              : "bg-primary/85 text-primary-foreground",
           )}
         >
           {badge}

@@ -130,10 +130,10 @@ export function SidebarAgents() {
                       <BudgetSidebarMarker title="Agent paused by budget" />
                     ) : null}
                     {runCount > 0 ? (
-                      <span className="inline-flex h-1.5 w-1.5 rounded-full bg-sky-400/80" />
+                      <span className="inline-flex h-1.5 w-1.5 rounded-full bg-sky-400/55" />
                     ) : null}
                     {runCount > 0 ? (
-                      <span className="text-[11px] font-normal text-sky-400/85">
+                      <span className="text-[11px] font-normal text-sky-300/75">
                         {runCount} live
                       </span>
                     ) : null}

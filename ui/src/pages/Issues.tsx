@@ -438,8 +438,8 @@ export function Issues() {
                       trailingMeta={
                         <span className="flex items-center gap-2">
                           {isLive && (
-                            <span className="inline-flex items-center gap-1 text-[10px] text-emerald-400/85">
-                              <span className="inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400/80" />
+                            <span className="inline-flex items-center gap-1 text-[10px] text-emerald-300/75">
+                              <span className="inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400/55" />
                               <span>live</span>
                             </span>
                           )}

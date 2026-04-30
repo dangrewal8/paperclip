@@ -18,10 +18,10 @@ const PRIORITY_RANK: Record<string, number> = {
 };
 
 const PRIORITY_DOT: Record<string, string> = {
-  critical: "bg-rose-400/80",
-  high: "bg-amber-400/80",
-  medium: "bg-amber-400/55",
-  low: "bg-sky-400/60",
+  critical: "bg-rose-400/60",
+  high: "bg-amber-400/60",
+  medium: "bg-amber-400/40",
+  low: "bg-sky-400/45",
 };
 
 const PRIORITY_LABEL: Record<string, string> = {
@@ -206,7 +206,7 @@ export function BlockersHero() {
     >
       <header className="flex flex-wrap items-baseline gap-2.5">
         <span className="inline-flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground/75">
-          <span className="inline-flex h-1.5 w-1.5 rounded-full bg-rose-400/80" />
+          <span className="inline-flex h-1.5 w-1.5 rounded-full bg-rose-400/60" />
           Blocking you
         </span>
         <span className="numeric text-[11px] text-muted-foreground/60">

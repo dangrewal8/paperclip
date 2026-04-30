@@ -2242,7 +2242,7 @@ export function IssueDetail() {
   useEffect(() => {
     setBreadcrumbs([
       sourceBreadcrumb,
-      { label: hasLiveRuns ? `🔵 ${breadcrumbTitle}` : breadcrumbTitle },
+      { label: breadcrumbTitle },
     ]);
   }, [
     breadcrumbTitle,

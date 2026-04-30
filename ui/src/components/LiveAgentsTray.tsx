@@ -72,7 +72,7 @@ function AgentRunCard({
           aria-hidden="true"
         >
           {isRunning && (
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/70 opacity-70" />
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/20 opacity-50" />
           )}
           <span
             className={cn(

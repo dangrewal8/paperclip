@@ -174,8 +174,8 @@ const AgentRunCard = memo(function AgentRunCard({
             )}>
               {isActive && (
                 <span className="relative flex h-1.5 w-1.5 shrink-0">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/30 opacity-60" />
-                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400/80" />
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/15 opacity-40" />
+                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400/55" />
                 </span>
               )}
               {statusLabel}

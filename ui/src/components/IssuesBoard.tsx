@@ -148,8 +148,8 @@ function IssueCard({
           </span>
         )}
         {isLive && (
-          <span className="inline-flex items-center gap-1 text-emerald-400/85">
-            <span className="inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400/80" />
+          <span className="inline-flex items-center gap-1 text-emerald-300/75">
+            <span className="inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400/55" />
             <span className="numeric">live</span>
           </span>
         )}

@@ -238,7 +238,7 @@ export function Dashboard() {
       {hasNoAgents && (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-border/35 bg-background/30 px-4 py-3">
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400/70" />
+            <span className="inline-flex h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400/55" />
             <Bot className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" />
             <p className="text-[13px] text-foreground/80">
               You have no agents.

@@ -168,17 +168,17 @@ export function NextActionsPanel({ companyPrefix }: { companyPrefix?: string | n
   return (
     <section
       aria-label="Next actions"
-      className="flex flex-col gap-3 rounded-xl border border-border/40 bg-background/30 p-4"
+      className="flex flex-col gap-3 rounded-xl border border-border/20 bg-background/20 p-4"
     >
       <header className="flex flex-wrap items-baseline gap-2">
-        <span className="text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground/70">
+        <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground/55">
           What's next
         </span>
         {summary.liveRunCount > 0 ? (
-          <span className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground/75">
+          <span className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground/60">
             <span className="relative inline-flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/30 opacity-60" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400/80" />
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/15 opacity-40" />
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400/55" />
             </span>
             <span className="numeric">
               {summary.liveAgentCount} agent{summary.liveAgentCount === 1 ? "" : "s"} live ·{" "}
@@ -187,54 +187,54 @@ export function NextActionsPanel({ companyPrefix }: { companyPrefix?: string | n
             </span>
           </span>
         ) : (
-          <span className="text-[11px] text-muted-foreground/55">idle</span>
+          <span className="text-[11px] text-muted-foreground/45">idle</span>
         )}
       </header>
 
-      <h2 className="numeric text-[12.5px] font-normal tracking-tight text-foreground/65">{headline}</h2>
+      <h2 className="numeric text-[12.5px] font-normal tracking-tight text-muted-foreground">{headline}</h2>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-5">
         {tiles.map((tile) => {
           const Icon = tile.icon;
           return (
             <Link
               key={tile.key}
               to={tile.href}
-              className="group flex items-center gap-2.5 rounded-lg border border-border/35 bg-background/20 px-3 py-2.5 text-sm no-underline text-inherit transition-colors hover:border-border/55 hover:bg-white/[0.02]"
+              className="group flex items-center gap-2.5 rounded-lg border border-transparent bg-white/[0.015] px-3 py-2.5 text-sm no-underline text-inherit transition-colors hover:bg-white/[0.035]"
             >
-              <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", toneDot[tile.tone])} />
+              <span className={cn("h-1 w-1 shrink-0 rounded-full opacity-80", toneDot[tile.tone])} />
               <span className="flex flex-1 flex-col gap-0.5 min-w-0">
                 <span className="flex items-baseline gap-1.5">
-                  <span className="numeric text-[15px] font-medium leading-none tracking-tight text-foreground/85">
+                  <span className="numeric text-[13.5px] font-medium leading-none tracking-tight tabular-nums text-foreground/75">
                     {tile.count}
                   </span>
-                  <span className="text-[11px] font-normal text-foreground/65">{tile.label}</span>
+                  <span className="text-[11px] font-normal text-muted-foreground">{tile.label}</span>
                 </span>
                 {tile.hint && (
-                  <span className="text-[10px] text-muted-foreground/45 truncate">{tile.hint}</span>
+                  <span className="text-[10px] text-muted-foreground/40 truncate">{tile.hint}</span>
                 )}
               </span>
-              <Icon className="h-3 w-3 text-muted-foreground/25 group-hover:text-muted-foreground/55" />
+              <Icon className="h-3 w-3 text-muted-foreground/20 group-hover:text-muted-foreground/45" />
             </Link>
           );
         })}
       </div>
 
       {summary.newestIssue && (
-        <footer className="flex items-center justify-between gap-2 border-t border-border/25 pt-2.5">
-          <span className="flex min-w-0 items-center gap-2 text-[11px] text-muted-foreground/75">
-            <span className="text-muted-foreground/50">Most recent</span>
-            <span className="numeric font-mono text-muted-foreground/65">
+        <footer className="flex items-center justify-between gap-2 border-t border-border/15 pt-2.5">
+          <span className="flex min-w-0 items-center gap-2 text-[11px] text-muted-foreground/65">
+            <span className="text-muted-foreground/40">Most recent</span>
+            <span className="numeric font-mono text-muted-foreground/55">
               {summary.newestIssue.identifier ?? summary.newestIssue.id.slice(0, 8)}
             </span>
-            <span className="truncate text-foreground/80">{summary.newestIssue.title}</span>
-            <span className="numeric text-muted-foreground/50">
+            <span className="truncate text-foreground/75">{summary.newestIssue.title}</span>
+            <span className="numeric text-muted-foreground/40">
               {timeAgo(summary.newestIssue.updatedAt)}
             </span>
           </span>
           <Link
             to={`${issuesBase}/${summary.newestIssue.identifier ?? summary.newestIssue.id}`}
-            className="inline-flex items-center gap-1 rounded-md border border-border/35 px-2 py-1 text-[11px] text-muted-foreground/75 transition-colors hover:border-border/60 hover:text-foreground/90 hover:bg-white/[0.02]"
+            className="inline-flex items-center gap-1 rounded-md border border-transparent px-2 py-1 text-[11px] text-muted-foreground/65 transition-colors hover:bg-white/[0.04] hover:text-foreground/90"
           >
             <span>Jump in</span>
             <ArrowRight className="h-3 w-3" />
