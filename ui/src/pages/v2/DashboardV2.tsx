@@ -1,9 +1,10 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { issuesApi } from "@/api/issues";
 import { approvalsApi } from "@/api/approvals";
 import { queryKeys } from "@/lib/queryKeys";
 import { useCompany } from "@/context/CompanyContext";
+import { useBreadcrumbs } from "@/context/BreadcrumbContext";
 import { DashboardHero } from "@/components/v2/DashboardHero";
 import { NextActionsPanel } from "@/components/NextActionsPanel";
 
@@ -15,7 +16,12 @@ function readPayloadIssueId(payload: unknown): string | null {
 
 export function DashboardV2() {
   const { selectedCompanyId } = useCompany();
+  const { setBreadcrumbs } = useBreadcrumbs();
   const cid = selectedCompanyId;
+
+  useEffect(() => {
+    setBreadcrumbs([{ label: "Dashboard" }]);
+  }, [setBreadcrumbs]);
 
   const { data: issues = [] } = useQuery({
     queryKey: queryKeys.issues.list(cid ?? ""),

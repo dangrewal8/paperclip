@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { issuesApi } from "@/api/issues";
 import { approvalsApi } from "@/api/approvals";
 import { heartbeatsApi } from "@/api/heartbeats";
 import { queryKeys } from "@/lib/queryKeys";
 import { useCompany } from "@/context/CompanyContext";
+import { useBreadcrumbs } from "@/context/BreadcrumbContext";
 import { deriveSmartGroups } from "@/lib/smartGroups";
 import {
   IssuesToolbar,
@@ -22,7 +23,12 @@ function asIso(value: unknown): string {
 
 export function IssuesV2() {
   const { selectedCompanyId } = useCompany();
+  const { setBreadcrumbs } = useBreadcrumbs();
   const cid = selectedCompanyId;
+
+  useEffect(() => {
+    setBreadcrumbs([{ label: "Issues" }]);
+  }, [setBreadcrumbs]);
 
   const { data: issues = [] } = useQuery({
     queryKey: queryKeys.issues.list(cid ?? ""),

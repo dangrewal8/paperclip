@@ -1,6 +1,6 @@
 import { Link } from "@/lib/router";
 import { StatusIcon } from "@/components/StatusIcon";
-import { issueStatusTone, toneText } from "@/lib/status-colors";
+import { priorityColor, priorityColorDefault } from "@/lib/status-colors";
 import { relativeTime } from "@/lib/utils";
 
 interface Props {
@@ -29,7 +29,9 @@ export function IssueRowV2(p: Props) {
         <span className="truncate text-foreground/80">{p.title}</span>
       </span>
       <span
-        className={`text-[10.5px] uppercase tracking-tight ${toneText[issueStatusTone(p.status)]}`}
+        className={`text-[10.5px] uppercase tracking-tight ${
+          p.priority ? (priorityColor[p.priority] ?? priorityColorDefault) : priorityColorDefault
+        }`}
       >
         {p.priority ?? ""}
       </span>
