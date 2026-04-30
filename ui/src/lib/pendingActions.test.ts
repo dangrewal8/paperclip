@@ -15,13 +15,39 @@ describe("derivePendingActions", () => {
     expect(derivePendingActions(inputs)).toEqual([]);
   });
 
-  it("returns 'Approve / Request changes' when pending approval is for the user", () => {
+  it("surfaces Approve / Request changes for any pending approval the user did not open", () => {
     const inputs: PendingActionsInputs = {
       issue: issue("in_review"), userId: "u1",
-      approvals: [{ id: "a1", status: "pending_approval", reviewerId: "u1" }],
+      approvals: [{ id: "a1", status: "pending_approval", requestedByUserId: "u2" }],
       runs: [],
     };
-    expect(derivePendingActions(inputs).map((a) => a.kind)).toEqual(["approve", "request_changes"]);
+    expect(derivePendingActions(inputs).map((a) => a.kind)).toEqual([
+      "approve",
+      "request_changes",
+    ]);
+  });
+
+  it("surfaces Approve / Request changes when an agent (not the user) opened the request", () => {
+    const inputs: PendingActionsInputs = {
+      issue: issue("in_review"), userId: "u1",
+      approvals: [
+        { id: "a1", status: "pending", requestedByAgentId: "ag1", requestedByUserId: null },
+      ],
+      runs: [],
+    };
+    expect(derivePendingActions(inputs).map((a) => a.kind)).toEqual([
+      "approve",
+      "request_changes",
+    ]);
+  });
+
+  it("does not surface CTAs for an approval the user opened themselves", () => {
+    const inputs: PendingActionsInputs = {
+      issue: issue("in_review"), userId: "u1",
+      approvals: [{ id: "a1", status: "pending_approval", requestedByUserId: "u1" }],
+      runs: [],
+    };
+    expect(derivePendingActions(inputs)).toEqual([]);
   });
 
   it("returns 'Resolve blocker' when issue is blocked and assigned to the user", () => {
@@ -31,10 +57,10 @@ describe("derivePendingActions", () => {
     expect(derivePendingActions(inputs).find((a) => a.kind === "resolve_blocker")).toBeTruthy();
   });
 
-  it("does not surface approval CTAs for a non-reviewer", () => {
+  it("ignores approvals whose status is already decided", () => {
     const inputs: PendingActionsInputs = {
-      issue: issue("in_review"), userId: "u2",
-      approvals: [{ id: "a1", status: "pending_approval", reviewerId: "u1" }],
+      issue: issue("in_review"), userId: "u1",
+      approvals: [{ id: "a1", status: "approved", requestedByUserId: "u2" }],
       runs: [],
     };
     expect(derivePendingActions(inputs)).toEqual([]);

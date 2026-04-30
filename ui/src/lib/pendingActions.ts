@@ -12,7 +12,11 @@ export interface PendingActionsIssue {
 export interface PendingActionsApproval {
   id: string;
   status: string;
-  reviewerId?: string | null;
+  /** Either user that opened the request. The current operator can act on any
+   *  pending approval where they are NOT the requester. The Approval domain
+   *  type has no per-reviewer assignment, so ownership is by exclusion. */
+  requestedByUserId?: string | null;
+  requestedByAgentId?: string | null;
 }
 
 export interface PendingActionsRun {
@@ -36,17 +40,26 @@ export interface PendingAction {
   approvalId?: string;
 }
 
+const PENDING_APPROVAL_STATUSES = new Set([
+  "pending",
+  "pending_approval",
+  "revision_requested",
+]);
+
 export function derivePendingActions(inputs: PendingActionsInputs): PendingAction[] {
   const out: PendingAction[] = [];
   const { issue, userId, approvals } = inputs;
   if (!userId) return out;
 
-  const myApprovals = approvals.filter(
+  // Any pending approval the operator did not open themselves is actionable.
+  // Approvals don't track a per-reviewer assignment in this product; any
+  // permitted operator can approve or request revision.
+  const actionable = approvals.filter(
     (a) =>
-      a.reviewerId === userId &&
-      ["pending", "pending_approval", "revision_requested"].includes(a.status),
+      PENDING_APPROVAL_STATUSES.has(a.status) &&
+      a.requestedByUserId !== userId,
   );
-  for (const a of myApprovals) {
+  for (const a of actionable) {
     out.push({ kind: "approve", label: "Approve", approvalId: a.id });
     out.push({ kind: "request_changes", label: "Request changes", approvalId: a.id });
   }

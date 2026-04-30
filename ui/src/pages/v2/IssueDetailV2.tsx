@@ -125,9 +125,8 @@ export function IssueDetailV2() {
       approvalsForIssue.map((a) => ({
         id: a.id,
         status: a.status,
-        // Approval has no reviewerId in the shared type; pending-action derivation
-        // gates on reviewer-match and will yield no actions until that surface lands.
-        reviewerId: null as string | null,
+        requestedByUserId: a.requestedByUserId ?? null,
+        requestedByAgentId: a.requestedByAgentId ?? null,
       })),
     [approvalsForIssue],
   );
