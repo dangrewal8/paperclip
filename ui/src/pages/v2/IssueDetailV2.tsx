@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useParams } from "@/lib/router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { issuesApi } from "@/api/issues";
@@ -9,9 +9,10 @@ import { authApi } from "@/api/auth";
 import { queryKeys } from "@/lib/queryKeys";
 import { useCompany } from "@/context/CompanyContext";
 import { IssueSummaryRail } from "@/components/v2/IssueSummaryRail";
-import { IssueChatThread } from "@/components/IssueChatThread";
+import { IssueDetailLegacy } from "../IssueDetail";
 import type { PendingAction } from "@/lib/pendingActions";
 import type { LiveRunForIssue } from "@/api/heartbeats";
+import { ChevronRight, X } from "lucide-react";
 
 function toIso(value: string | Date | null | undefined): string {
   if (!value) return "";
@@ -19,33 +20,20 @@ function toIso(value: string | Date | null | undefined): string {
   return value.toISOString();
 }
 
-interface IssueChatPanelProps {
-  issueId: string;
-}
-
-function IssueChatPanel({ issueId }: IssueChatPanelProps) {
-  const { data: comments = [] } = useQuery({
-    queryKey: queryKeys.issues.comments(issueId),
-    queryFn: () => issuesApi.listComments(issueId),
-    enabled: !!issueId,
-  });
-
-  return (
-    <IssueChatThread
-      comments={comments}
-      onAdd={async (body) => {
-        await issuesApi.addComment(issueId, body);
-      }}
-      variant="embedded"
-    />
-  );
-}
-
+/**
+ * v2 wrapper: render the legacy IssueDetail unchanged (preserves the rich
+ * agent chat thread, runs, votes, attachments, mentions, timeline) and
+ * augment with a fixed-position summary rail panel on the right edge of the
+ * viewport. The rail floats over the legacy layout so we don't fight column
+ * widths or break the existing chat. Collapsible to a thin tab on narrow
+ * viewports or when the operator wants more horizontal room.
+ */
 export function IssueDetailV2() {
   const { issueId = "" } = useParams<{ issueId: string }>();
   const { selectedCompanyId } = useCompany();
   const cid = selectedCompanyId;
   const qc = useQueryClient();
+  const [railOpen, setRailOpen] = useState(true);
 
   const approveMut = useMutation({
     mutationFn: (approvalId: string) => approvalsApi.approve(approvalId),
@@ -135,8 +123,7 @@ export function IssueDetailV2() {
         id: a.id,
         status: a.status,
         // Approval has no reviewerId in the shared type; pending-action derivation
-        // gates on reviewer-match and will simply yield no actions until that
-        // surface lands.
+        // gates on reviewer-match and will yield no actions until that surface lands.
         reviewerId: null as string | null,
       })),
     [approvalsForIssue],
@@ -152,50 +139,55 @@ export function IssueDetailV2() {
     }
   }
 
-  if (!issue) {
-    return (
-      <div className="flex flex-col gap-4 p-6 lg:flex-row">
-        <main className="flex-1 min-w-0" />
-        <IssueSummaryRail
-          issue={{
-            id: issueId,
-            title: "Loading",
-            status: "todo",
-            updatedAt: "",
-            createdAt: "",
-          }}
-          runs={[]}
-          activity={[]}
-          approvals={[]}
-          userId={currentUserId}
-          onAction={handleAction}
-        />
-      </div>
-    );
-  }
-
   return (
-    <div className="flex flex-col gap-4 p-6 lg:flex-row">
-      <main className="flex-1 min-w-0">
-        <IssueChatPanel issueId={issue.id} />
-      </main>
-      <IssueSummaryRail
-        issue={{
-          id: issue.id,
-          identifier: issue.identifier ?? null,
-          title: issue.title,
-          status: issue.status,
-          priority: issue.priority ?? null,
-          assigneeId: issue.assigneeUserId ?? null,
-          updatedAt: toIso(issue.updatedAt),
-          createdAt: toIso(issue.createdAt),
-        }}
-        runs={railRuns}
-        activity={railActivity}
-        approvals={railApprovals}
-        userId={currentUserId}
-        onAction={handleAction}
-      />
-    </div>
+    <>
+      <IssueDetailLegacy />
+      {issue && railOpen && (
+        <aside
+          className="fixed right-3 top-20 z-30 hidden max-h-[calc(100vh-6rem)] w-80 flex-col gap-2.5 overflow-y-auto rounded-xl border border-border/25 bg-background/85 p-2.5 shadow-2xl shadow-black/30 backdrop-blur-xl xl:flex"
+          aria-label="Issue summary"
+        >
+          <header className="flex items-center justify-between px-1 pb-1">
+            <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground/55">
+              Summary
+            </span>
+            <button
+              onClick={() => setRailOpen(false)}
+              className="rounded p-0.5 text-muted-foreground/40 transition-colors hover:bg-white/[0.04] hover:text-muted-foreground/75"
+              aria-label="Hide summary panel"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </header>
+          <IssueSummaryRail
+            issue={{
+              id: issue.id,
+              identifier: issue.identifier ?? null,
+              title: issue.title,
+              status: issue.status,
+              priority: issue.priority ?? null,
+              assigneeId: issue.assigneeUserId ?? null,
+              updatedAt: toIso(issue.updatedAt),
+              createdAt: toIso(issue.createdAt),
+            }}
+            runs={railRuns}
+            activity={railActivity}
+            approvals={railApprovals}
+            userId={currentUserId}
+            onAction={handleAction}
+          />
+        </aside>
+      )}
+      {issue && !railOpen && (
+        <button
+          onClick={() => setRailOpen(true)}
+          className="fixed right-0 top-32 z-30 hidden items-center gap-1 rounded-l-md border border-r-0 border-border/30 bg-background/85 px-2 py-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground/65 backdrop-blur-xl transition-colors hover:bg-white/[0.04] hover:text-foreground/85 xl:inline-flex"
+          aria-label="Show summary panel"
+        >
+          <ChevronRight className="h-3 w-3 rotate-180" />
+          Summary
+        </button>
+      )}
+    </>
   );
 }
