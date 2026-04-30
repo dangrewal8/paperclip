@@ -15,6 +15,8 @@ import { accessApi } from "../api/access";
 import { assetsApi } from "../api/assets";
 import { environmentsApi } from "../api/environments";
 import { instanceSettingsApi } from "../api/instanceSettings";
+import { useNewUi, useSetNewUi } from "../context/NewUiFlagContext";
+import { ToggleSwitch } from "@/components/ui/toggle-switch";
 import { secretsApi } from "../api/secrets";
 import { queryKeys } from "../lib/queryKeys";
 import { Button } from "@/components/ui/button";
@@ -1247,6 +1249,8 @@ export function CompanySettings() {
         </div>
       </div>
 
+      <LabsSection />
+
       {/* Danger Zone */}
       <div className="space-y-4">
         <div className="text-xs font-medium text-destructive uppercase tracking-wide">
@@ -1415,4 +1419,30 @@ function buildResolutionTestUrl(input: AgentSnippetInput): string | null {
   } catch {
     return null;
   }
+}
+
+function LabsSection() {
+  const enabled = useNewUi();
+  const setEnabled = useSetNewUi();
+  return (
+    <div className="space-y-4">
+      <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+        Labs
+      </div>
+      <div className="space-y-3 rounded-md border border-border/30 bg-background/20 px-4 py-4">
+        <p className="text-sm text-muted-foreground">
+          Experimental UI features. Toggle off any time to return to the current UI.
+        </p>
+        <div className="flex items-center justify-between gap-3 rounded-md border border-border/20 bg-background/30 px-3 py-2.5">
+          <div className="min-w-0">
+            <p className="text-[13px] text-foreground/85">New issue UI (v2)</p>
+            <p className="text-[11px] text-muted-foreground/65">
+              Redesigned Dashboard, Inbox, Issues, and Issue Detail with a summary rail.
+            </p>
+          </div>
+          <ToggleSwitch checked={enabled} onCheckedChange={setEnabled} />
+        </div>
+      </div>
+    </div>
+  );
 }
