@@ -8,10 +8,22 @@ import { useBreadcrumbs } from "@/context/BreadcrumbContext";
 import { DashboardHero } from "@/components/v2/DashboardHero";
 import { NextActionsPanel } from "@/components/NextActionsPanel";
 
-function readPayloadIssueId(payload: unknown): string | null {
-  if (!payload || typeof payload !== "object") return null;
-  const id = (payload as Record<string, unknown>).issueId;
-  return typeof id === "string" && id.length > 0 ? id : null;
+function readPayloadIssueIds(payload: unknown): string[] {
+  if (!payload || typeof payload !== "object") return [];
+  const out: string[] = [];
+  const record = payload as Record<string, unknown>;
+
+  const single = record.issueId;
+  if (typeof single === "string" && single.length > 0) out.push(single);
+
+  const many = record.issueIds;
+  if (Array.isArray(many)) {
+    for (const v of many) {
+      if (typeof v === "string" && v.length > 0) out.push(v);
+    }
+  }
+
+  return out;
 }
 
 export function DashboardV2() {
@@ -40,8 +52,7 @@ export function DashboardV2() {
     const pendingApprovalIssueIds = new Set(
       approvals
         .filter((a) => ["pending", "pending_approval", "revision_requested"].includes(a.status))
-        .map((a) => readPayloadIssueId(a.payload))
-        .filter((id): id is string => !!id),
+        .flatMap((a) => readPayloadIssueIds(a.payload)),
     );
     const fromApprovals = issues.filter((i) => pendingApprovalIssueIds.has(i.id));
     const seen = new Set<string>();
