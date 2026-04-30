@@ -39,7 +39,7 @@ function getRecentIssues(issues: Issue[]): Issue[] {
     .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
 }
 
-export function Dashboard() {
+export function DashboardLegacy() {
   const { selectedCompanyId, companies } = useCompany();
   const { openOnboarding } = useDialog();
   const { setBreadcrumbs } = useBreadcrumbs();
@@ -446,4 +446,12 @@ export function Dashboard() {
       )}
     </div>
   );
+}
+
+import { useNewUi } from "@/context/NewUiFlagContext";
+import { DashboardV2 } from "./v2/DashboardV2";
+
+export function Dashboard() {
+  const newUi = useNewUi();
+  return newUi ? <DashboardV2 /> : <DashboardLegacy />;
 }
