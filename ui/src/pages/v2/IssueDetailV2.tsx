@@ -1,8 +1,9 @@
 import { useMemo } from "react";
 import { useParams } from "@/lib/router";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { issuesApi } from "@/api/issues";
 import { activityApi } from "@/api/activity";
+import { approvalsApi } from "@/api/approvals";
 import { heartbeatsApi } from "@/api/heartbeats";
 import { authApi } from "@/api/auth";
 import { queryKeys } from "@/lib/queryKeys";
@@ -44,6 +45,30 @@ export function IssueDetailV2() {
   const { issueId = "" } = useParams<{ issueId: string }>();
   const { selectedCompanyId } = useCompany();
   const cid = selectedCompanyId;
+  const qc = useQueryClient();
+
+  const approveMut = useMutation({
+    mutationFn: (approvalId: string) => approvalsApi.approve(approvalId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.issues.approvals(issueId) });
+      if (cid) qc.invalidateQueries({ queryKey: queryKeys.approvals.list(cid) });
+    },
+  });
+
+  const requestChangesMut = useMutation({
+    mutationFn: (approvalId: string) => approvalsApi.requestRevision(approvalId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.issues.approvals(issueId) });
+      if (cid) qc.invalidateQueries({ queryKey: queryKeys.approvals.list(cid) });
+    },
+  });
+
+  const resolveBlockerMut = useMutation({
+    mutationFn: () => issuesApi.update(issueId, { status: "in_progress" }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.issues.detail(issueId) });
+    },
+  });
 
   const { data: session } = useQuery({
     queryKey: queryKeys.auth.session,
@@ -117,8 +142,14 @@ export function IssueDetailV2() {
     [approvalsForIssue],
   );
 
-  function handleAction(_a: PendingAction) {
-    // Wired in Task 13.
+  function handleAction(a: PendingAction) {
+    if (a.kind === "approve" && a.approvalId) {
+      approveMut.mutate(a.approvalId);
+    } else if (a.kind === "request_changes" && a.approvalId) {
+      requestChangesMut.mutate(a.approvalId);
+    } else if (a.kind === "resolve_blocker") {
+      resolveBlockerMut.mutate();
+    }
   }
 
   if (!issue) {
