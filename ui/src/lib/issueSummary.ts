@@ -49,7 +49,9 @@ export function buildIssueTldr(inputs: TldrInputs): string {
   } else if (activity.length === 0) {
     sentences.push("No activity yet.");
   } else {
-    sentences.push(`${activity.length} event${activity.length === 1 ? "" : "s"} since open.`);
+    sentences.push(
+      `${activity.length} event${activity.length === 1 ? "" : "s"} logged; no run summary yet.`,
+    );
   }
 
   if (issue.status === "blocked") sentences.push("Currently blocked — needs your attention.");

@@ -30,6 +30,21 @@ describe("buildIssueTldr", () => {
     expect(out).toContain("Codex");
   });
 
+  it("uses 'no run summary yet' copy when activity exists but no runs", () => {
+    const inputs: TldrInputs = {
+      issue: baseIssue,
+      runs: [],
+      activity: [
+        { id: "e1", action: "comment_added", createdAt: "2026-04-28T11:50:00Z" },
+        { id: "e2", action: "status_changed", createdAt: "2026-04-28T11:45:00Z" },
+      ],
+      approvals: [],
+    };
+    const out = buildIssueTldr(inputs);
+    expect(out).toContain("2 events");
+    expect(out).toContain("no run summary yet");
+  });
+
   it("flags blocked status", () => {
     const inputs: TldrInputs = {
       issue: { ...baseIssue, status: "blocked" },
