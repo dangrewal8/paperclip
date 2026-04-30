@@ -70,7 +70,7 @@ function projectNameOf(projects: Project[] | undefined, id: string | null | unde
   return projects.find((p) => p.id === id)?.name ?? null;
 }
 
-export function Issues() {
+export function IssuesLegacy() {
   const { selectedCompanyId } = useCompany();
   const { setBreadcrumbs } = useBreadcrumbs();
   const location = useLocation();
@@ -483,4 +483,12 @@ export function Issues() {
       )}
     </div>
   );
+}
+
+import { useNewUi } from "@/context/NewUiFlagContext";
+import { IssuesV2 } from "./v2/IssuesV2";
+
+export function Issues() {
+  const newUi = useNewUi();
+  return newUi ? <IssuesV2 /> : <IssuesLegacy />;
 }
