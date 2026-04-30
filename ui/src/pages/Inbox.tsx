@@ -652,7 +652,7 @@ function JoinRequestInboxRow({
   );
 }
 
-export function Inbox() {
+export function InboxLegacyExport() {
   const { selectedCompanyId, selectedCompany } = useCompany();
   const { setBreadcrumbs } = useBreadcrumbs();
   const { isMobile } = useSidebar();
@@ -2604,4 +2604,12 @@ export function Inbox() {
 
     </div>
   );
+}
+
+import { useNewUi } from "@/context/NewUiFlagContext";
+import { InboxV2 } from "./v2/InboxV2";
+
+export function Inbox() {
+  const newUi = useNewUi();
+  return newUi ? <InboxV2 /> : <InboxLegacyExport />;
 }
