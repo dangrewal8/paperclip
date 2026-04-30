@@ -33,7 +33,10 @@ export function IssueDetailV2() {
   const { selectedCompanyId } = useCompany();
   const cid = selectedCompanyId;
   const qc = useQueryClient();
-  const [railOpen, setRailOpen] = useState(true);
+  // Default closed — the legacy IssueDetail already pins a Properties panel to
+  // the right edge. Auto-expanding the rail overlays it. Users open the rail
+  // explicitly via the thin "Summary" tab when they want it.
+  const [railOpen, setRailOpen] = useState(false);
 
   const approveMut = useMutation({
     mutationFn: (approvalId: string) => approvalsApi.approve(approvalId),
@@ -144,7 +147,7 @@ export function IssueDetailV2() {
       <IssueDetailLegacy />
       {issue && railOpen && (
         <aside
-          className="fixed right-3 top-20 z-30 hidden max-h-[calc(100vh-6rem)] w-80 flex-col gap-2.5 overflow-y-auto rounded-xl border border-border/25 bg-background/85 p-2.5 shadow-2xl shadow-black/30 backdrop-blur-xl xl:flex"
+          className="fixed right-3 top-24 z-40 hidden max-h-[calc(100vh-7rem)] w-80 flex-col gap-2.5 overflow-y-auto rounded-xl border border-border/30 bg-background/95 p-2.5 shadow-2xl shadow-black/40 backdrop-blur-xl xl:flex"
           aria-label="Issue summary"
         >
           <header className="flex items-center justify-between px-1 pb-1">

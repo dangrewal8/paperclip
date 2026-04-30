@@ -1,13 +1,10 @@
-import { IssueReferenceActivitySummary } from "@/components/IssueReferenceActivitySummary";
+import { formatIssueActivityAction } from "@/lib/activity-format";
 import { relativeTime } from "@/lib/utils";
 
-// Replace this interface with the IssueReferenceActivitySummary event type
-// if a public type exists for it. Otherwise leave this minimal shape and pass
-// through anything required at runtime via the event source.
 interface ActivityEvent {
   id: string;
   action: string;
-  details?: unknown;
+  details?: Record<string, unknown> | null;
   createdAt: string;
 }
 
@@ -32,8 +29,10 @@ export function RecentActivityCard({ events, limit = 5 }: Props) {
         <ul className="flex flex-col gap-1.5 text-[11.5px] text-foreground/75">
           {recent.map((e) => (
             <li key={e.id} className="flex items-start gap-2">
-              <IssueReferenceActivitySummary event={e as never} />
-              <span className="ml-auto shrink-0 text-muted-foreground/45">
+              <span className="min-w-0 flex-1 truncate">
+                {formatIssueActivityAction(e.action, e.details ?? null)}
+              </span>
+              <span className="shrink-0 text-muted-foreground/45">
                 {relativeTime(e.createdAt)}
               </span>
             </li>

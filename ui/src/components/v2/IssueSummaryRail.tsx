@@ -19,7 +19,7 @@ interface IssueWithAssignee {
 interface Props {
   issue: IssueWithAssignee;
   runs: TldrInputs["runs"];
-  activity: { id: string; action: string; details?: unknown; createdAt: string }[];
+  activity: { id: string; action: string; details?: Record<string, unknown> | null; createdAt: string }[];
   approvals: { id: string; status: string; reviewerId?: string | null }[];
   userId: string | null;
   onAction: (action: PendingAction) => void;
