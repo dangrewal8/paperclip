@@ -6,12 +6,16 @@ import { activityApi } from "@/api/activity";
 import { approvalsApi } from "@/api/approvals";
 import { heartbeatsApi } from "@/api/heartbeats";
 import { authApi } from "@/api/auth";
+import { agentsApi } from "@/api/agents";
+import { accessApi } from "@/api/access";
 import { queryKeys } from "@/lib/queryKeys";
 import { useCompany } from "@/context/CompanyContext";
 import { IssueSummaryRail } from "@/components/v2/IssueSummaryRail";
 import { IssueDetailLegacy } from "../IssueDetail";
 import type { PendingAction } from "@/lib/pendingActions";
 import type { LiveRunForIssue } from "@/api/heartbeats";
+import { mergeRecentEntries, type RecentEntry } from "@/lib/recentEntry";
+import { buildCompanyUserLabelMap } from "@/lib/company-members";
 import { ChevronRight, X } from "lucide-react";
 
 function toIso(value: string | Date | null | undefined): string {
@@ -92,6 +96,35 @@ export function IssueDetailV2() {
     refetchInterval: 5000,
   });
 
+  const { data: comments = [] } = useQuery({
+    queryKey: queryKeys.issues.comments(issueId),
+    queryFn: () => issuesApi.listComments(issueId, { order: "desc", limit: 50 }),
+    enabled: !!issueId,
+  });
+
+  const { data: agents = [] } = useQuery({
+    queryKey: queryKeys.agents.list(cid ?? ""),
+    queryFn: () => agentsApi.list(cid!),
+    enabled: !!cid,
+  });
+
+  const { data: companyMembers } = useQuery({
+    queryKey: queryKeys.access.companyUserDirectory(cid ?? ""),
+    queryFn: () => accessApi.listUserDirectory(cid!),
+    enabled: !!cid,
+  });
+
+  const agentNameMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const a of agents) map.set(a.id, a.name);
+    return map;
+  }, [agents]);
+
+  const userLabelMap = useMemo(
+    () => buildCompanyUserLabelMap(companyMembers?.users),
+    [companyMembers?.users],
+  );
+
   const issueRuns = useMemo(
     () => (issue ? liveRuns.filter((r: LiveRunForIssue) => r.issueId === issue.id) : []),
     [issue, liveRuns],
@@ -109,16 +142,41 @@ export function IssueDetailV2() {
     [issueRuns],
   );
 
-  const railActivity = useMemo(
-    () =>
-      activity.map((evt) => ({
-        id: evt.id,
-        action: evt.action,
-        details: evt.details ?? undefined,
-        createdAt: toIso(evt.createdAt),
-      })),
-    [activity],
-  );
+  const recentEntries = useMemo<RecentEntry[]>(() => {
+    const activityEntries: RecentEntry[] = activity.map((evt) => ({
+      kind: "activity" as const,
+      id: evt.id,
+      action: evt.action,
+      details: evt.details ?? null,
+      createdAt: toIso(evt.createdAt),
+    }));
+
+    const commentEntries: RecentEntry[] = comments.map((c) => {
+      const authorName = c.authorAgentId
+        ? agentNameMap.get(c.authorAgentId) ?? "Agent"
+        : c.authorUserId
+          ? userLabelMap.get(c.authorUserId) ?? "User"
+          : "Unknown";
+      return {
+        kind: "comment" as const,
+        id: c.id,
+        authorName,
+        body: c.body,
+        createdAt: toIso(c.createdAt),
+      };
+    });
+
+    const runEntries: RecentEntry[] = issueRuns.map((r) => ({
+      kind: "run" as const,
+      id: r.id,
+      agentName: r.agentName ?? "Agent",
+      status: r.status,
+      createdAt: toIso(r.finishedAt ?? r.startedAt ?? r.createdAt),
+      summary: r.nextAction ?? null,
+    }));
+
+    return mergeRecentEntries([activityEntries, commentEntries, runEntries], 5);
+  }, [activity, comments, issueRuns, agentNameMap, userLabelMap]);
 
   const railApprovals = useMemo(
     () =>
@@ -173,7 +231,7 @@ export function IssueDetailV2() {
               createdAt: toIso(issue.createdAt),
             }}
             runs={railRuns}
-            activity={railActivity}
+            activity={recentEntries}
             approvals={railApprovals}
             userId={currentUserId}
             onAction={handleAction}

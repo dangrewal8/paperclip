@@ -4,6 +4,7 @@ import { PendingActionsCard } from "./PendingActionsCard";
 import { RecentActivityCard } from "./RecentActivityCard";
 import { derivePendingActions, type PendingAction } from "@/lib/pendingActions";
 import type { TldrInputs } from "@/lib/issueSummary";
+import type { RecentEntry } from "@/lib/recentEntry";
 
 interface IssueWithAssignee {
   id: string;
@@ -19,7 +20,7 @@ interface IssueWithAssignee {
 interface Props {
   issue: IssueWithAssignee;
   runs: TldrInputs["runs"];
-  activity: { id: string; action: string; details?: Record<string, unknown> | null; createdAt: string }[];
+  activity: RecentEntry[];
   approvals: {
     id: string;
     status: string;
@@ -31,6 +32,22 @@ interface Props {
 }
 
 export function IssueSummaryRail({ issue, runs, activity, approvals, userId, onAction }: Props) {
+  // TldrCard expects only the structured activity events (action + details).
+  // Filter the union down to that subset; comments/runs are surfaced
+  // through their own dedicated paths in the rail.
+  const tldrActivity = useMemo(
+    () =>
+      activity
+        .filter((entry): entry is Extract<RecentEntry, { kind: "activity" }> => entry.kind === "activity")
+        .map((entry) => ({
+          id: entry.id,
+          action: entry.action,
+          details: entry.details ?? undefined,
+          createdAt: entry.createdAt,
+        })),
+    [activity],
+  );
+
   const tldrInputs: TldrInputs = useMemo(
     () => ({
       issue: {
@@ -43,10 +60,10 @@ export function IssueSummaryRail({ issue, runs, activity, approvals, userId, onA
         createdAt: issue.createdAt,
       },
       runs,
-      activity,
+      activity: tldrActivity,
       approvals,
     }),
-    [issue, runs, activity, approvals],
+    [issue, runs, tldrActivity, approvals],
   );
 
   const actions = useMemo(
@@ -73,7 +90,7 @@ export function IssueSummaryRail({ issue, runs, activity, approvals, userId, onA
     <aside className="flex w-full flex-col gap-2.5 lg:max-w-sm">
       <PendingActionsCard actions={actions} onAct={onAction} />
       <TldrCard {...tldrInputs} />
-      <RecentActivityCard events={activity} />
+      <RecentActivityCard entries={activity} />
     </aside>
   );
 }
