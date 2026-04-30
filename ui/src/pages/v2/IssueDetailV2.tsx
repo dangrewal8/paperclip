@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams } from "@/lib/router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { issuesApi } from "@/api/issues";
@@ -39,8 +39,27 @@ export function IssueDetailV2() {
   const qc = useQueryClient();
   // Default closed — the legacy IssueDetail already pins a Properties panel to
   // the right edge. Auto-expanding the rail overlays it. Users open the rail
-  // explicitly via the thin "Summary" tab when they want it.
-  const [railOpen, setRailOpen] = useState(false);
+  // explicitly via the thin "Summary" tab when they want it. Persist the
+  // user's last choice across navigations so they don't have to re-open it
+  // on every issue.
+  const [railOpen, setRailOpen] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem("paperclip:newUi:railOpen") === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        "paperclip:newUi:railOpen",
+        railOpen ? "true" : "false",
+      );
+    } catch {
+      // storage unavailable — in-memory only
+    }
+  }, [railOpen]);
 
   const approveMut = useMutation({
     mutationFn: (approvalId: string) => approvalsApi.approve(approvalId),
