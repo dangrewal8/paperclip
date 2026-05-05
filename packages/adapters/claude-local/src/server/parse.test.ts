@@ -120,4 +120,37 @@ describe("extractClaudeRetryNotBefore", () => {
       extractClaudeRetryNotBefore({ errorMessage: "Overloaded. Try again later." }, new Date()),
     ).toBeNull();
   });
+
+  it("parses 'resets May 4 at 11pm (America/Los_Angeles)' — the format that triggered MISA-836", () => {
+    // Simulates the exact error text that caused stranded recovery loops.
+    // "now" is shortly before the reset; result should be 11pm Pacific = 06:00 UTC next day.
+    const now = new Date("2026-05-05T04:00:00.000Z"); // 9pm Pacific on May 4
+    const extracted = extractClaudeRetryNotBefore(
+      {
+        errorMessage:
+          "You're out of extra usage · resets May 4 at 11pm (America/Los_Angeles)",
+      },
+      now,
+    );
+    expect(extracted?.toISOString()).toBe("2026-05-05T06:00:00.000Z");
+  });
+
+  it("parses month+day+time when the named date is already past (rolls to next year)", () => {
+    const now = new Date("2026-12-31T08:00:00.000Z");
+    const extracted = extractClaudeRetryNotBefore(
+      { errorMessage: "usage cap reached · resets Jan 1 at 12pm (UTC)" },
+      now,
+    );
+    expect(extracted?.toISOString()).toBe("2027-01-01T12:00:00.000Z");
+  });
+
+  it("parses 'resets April 15 at 3:00 AM (America/Chicago)'", () => {
+    const now = new Date("2026-04-14T10:00:00.000Z");
+    const extracted = extractClaudeRetryNotBefore(
+      { errorMessage: "Usage limit reached. Resets April 15 at 3:00 AM (America/Chicago)." },
+      now,
+    );
+    // 3:00 AM Chicago CDT = UTC-5 → 08:00 UTC
+    expect(extracted?.toISOString()).toBe("2026-04-15T08:00:00.000Z");
+  });
 });

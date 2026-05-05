@@ -313,9 +313,49 @@ function nextClockTimeInTimeZone(input: {
   return retryAt;
 }
 
+const MONTH_ABBREVS: Record<string, number> = {
+  jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6,
+  jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
+};
+
+// Matches "May 4 at 11pm", "May 4 11:30 pm", "April 15 at 3:00 AM", etc.
+const DATE_TIME_RE =
+  /^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*\s+(\d{1,2})(?:\s+at)?\s+(\d{1,2})(?::(\d{2}))?\s*([ap])\.?\s*m\.?/i;
+
+// Matches bare clock times like "4pm", "3:15 AM" anywhere in the string.
+const TIME_ONLY_RE = /(\d{1,2})(?::(\d{2}))?\s*([ap])\.?\s*m\.?/i;
+
 function parseClaudeResetClockTime(clockText: string, now: Date, timeZoneHint?: string | null): Date | null {
   const normalized = clockText.trim().replace(/\s+/g, " ");
-  const match = normalized.match(/^(\d{1,2})(?::(\d{2}))?\s*([ap])\.?\s*m\.?/i);
+
+  const dateTimeMatch = normalized.match(DATE_TIME_RE);
+  if (dateTimeMatch) {
+    const monthName = (dateTimeMatch[1] ?? "").toLowerCase().slice(0, 3);
+    const month = MONTH_ABBREVS[monthName];
+    const day = Number.parseInt(dateTimeMatch[2] ?? "", 10);
+    const hour12 = Number.parseInt(dateTimeMatch[3] ?? "", 10);
+    const minute = Number.parseInt(dateTimeMatch[4] ?? "0", 10);
+    const ampm = (dateTimeMatch[5] ?? "").toLowerCase();
+
+    if (month && Number.isInteger(day) && day >= 1 && day <= 31 &&
+        Number.isInteger(hour12) && hour12 >= 1 && hour12 <= 12 &&
+        Number.isInteger(minute) && minute >= 0 && minute <= 59) {
+      let hour24 = hour12 % 12;
+      if (ampm === "p") hour24 += 12;
+
+      const timeZone = timeZoneHint ? normalizeResetTimeZone(timeZoneHint) : null;
+      for (const yearOffset of [0, 1]) {
+        const year = now.getUTCFullYear() + yearOffset;
+        const candidate = timeZone
+          ? dateFromTimeZoneWallClock({ year, month, day, hour: hour24, minute, timeZone })
+          : new Date(Date.UTC(year, month - 1, day, hour24, minute, 0, 0));
+        if (candidate && candidate.getTime() > now.getTime()) return candidate;
+      }
+    }
+  }
+
+  // Fall back to bare time-only match (no ^ anchor so it finds time within a longer string).
+  const match = normalized.match(TIME_ONLY_RE);
   if (!match) return null;
 
   const hour12 = Number.parseInt(match[1] ?? "", 10);
