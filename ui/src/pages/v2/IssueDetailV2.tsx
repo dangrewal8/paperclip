@@ -162,7 +162,13 @@ export function IssueDetailV2() {
   );
 
   const recentEntries = useMemo<RecentEntry[]>(() => {
-    const activityEntries: RecentEntry[] = activity.map((evt) => ({
+    // Defensive: API responses can shift between array and wrapped shapes
+    // depending on backend version + cache state. Guard before .map.
+    const safeActivity = Array.isArray(activity) ? activity : [];
+    const safeComments = Array.isArray(comments) ? comments : [];
+    const safeIssueRuns = Array.isArray(issueRuns) ? issueRuns : [];
+
+    const activityEntries: RecentEntry[] = safeActivity.map((evt) => ({
       kind: "activity" as const,
       id: evt.id,
       action: evt.action,
@@ -170,7 +176,7 @@ export function IssueDetailV2() {
       createdAt: toIso(evt.createdAt),
     }));
 
-    const commentEntries: RecentEntry[] = comments.map((c) => {
+    const commentEntries: RecentEntry[] = safeComments.map((c) => {
       const authorName = c.authorAgentId
         ? agentNameMap.get(c.authorAgentId) ?? "Agent"
         : c.authorUserId
@@ -185,7 +191,7 @@ export function IssueDetailV2() {
       };
     });
 
-    const runEntries: RecentEntry[] = issueRuns.map((r) => ({
+    const runEntries: RecentEntry[] = safeIssueRuns.map((r) => ({
       kind: "run" as const,
       id: r.id,
       agentName: r.agentName ?? "Agent",
