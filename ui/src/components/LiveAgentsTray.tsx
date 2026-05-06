@@ -9,6 +9,8 @@ import { queryKeys } from "../lib/queryKeys";
 import { useCompany } from "../context/CompanyContext";
 import { cn } from "../lib/utils";
 import { timeAgo } from "../lib/timeAgo";
+import { extractRunProgress, formatTailEntry } from "../lib/run-progress";
+import type { TranscriptEntry } from "../adapters";
 
 const TRAY_OPEN_KEY = "mv:live-agents-tray-open";
 const TRAY_PIN_KEY = "mv:live-agents-tray-pinned";
@@ -24,42 +26,23 @@ function readOpen(): boolean {
   return window.localStorage.getItem(TRAY_OPEN_KEY) === "1";
 }
 
-function lastTranscriptLines(
-  transcript: ReadonlyArray<{ stream?: string; chunk?: string; ts?: string }>,
-  count = 3,
-): string[] {
-  const lines: string[] = [];
-  for (let i = transcript.length - 1; i >= 0 && lines.length < count; i--) {
-    const e = transcript[i];
-    const chunk = (e.chunk ?? "").trim();
-    if (!chunk) continue;
-    // Skip JSON lines (Claude/Codex emit verbose protocol JSON); prefer human text.
-    if (chunk.startsWith("{") || chunk.startsWith("[")) continue;
-    if (chunk.length > 240) {
-      lines.push(chunk.slice(0, 240) + "…");
-    } else {
-      lines.push(chunk);
-    }
-  }
-  return lines.reverse();
-}
-
 function AgentRunCard({
   run,
   issueIdentifier,
   issueTitle,
-  transcriptLines,
+  transcript,
   basePath,
 }: {
   run: LiveRunForIssue;
   issueIdentifier: string | null;
   issueTitle: string | null;
-  transcriptLines: string[];
+  transcript: TranscriptEntry[];
   basePath: string;
 }) {
   const isRunning = run.status === "running";
   const issuePathId = issueIdentifier ?? run.issueId;
   const startedRel = run.startedAt ? timeAgo(run.startedAt) : null;
+  const digest = useMemo(() => extractRunProgress(transcript), [transcript]);
 
   return (
     <article className="flex flex-col gap-2 rounded-lg border border-border/60 bg-background/30 px-3 py-2.5 transition-colors hover:border-border/80 hover:bg-white/[0.02]">
@@ -100,19 +83,42 @@ function AgentRunCard({
           <span className="truncate">{issueTitle ?? "Open issue"}</span>
         </Link>
       )}
-      {transcriptLines.length > 0 ? (
-        <div className="flex flex-col gap-0.5 rounded-md bg-white/[0.02] px-2 py-1.5">
-          {transcriptLines.map((line, idx) => (
-            <p
-              key={`${run.id}-${idx}`}
-              className="text-[11px] leading-[1.45] text-muted-foreground/85 line-clamp-2"
-            >
-              {line}
-            </p>
-          ))}
+      {digest.currentActivity ? (
+        <div className="flex flex-col gap-1 rounded-md bg-white/[0.02] px-2 py-1.5">
+          <span className="text-[9.5px] uppercase tracking-[0.12em] text-muted-foreground/55">
+            {digest.activeTool ? "now" : "latest"}
+          </span>
+          <p
+            className={cn(
+              "text-[11px] leading-[1.45] line-clamp-2",
+              digest.activeTool ? "font-mono text-sky-300/80" : "text-foreground/80",
+            )}
+          >
+            {digest.currentActivity}
+          </p>
+          {digest.tail.length > 1 && (
+            <ul className="mt-1 flex flex-col gap-0.5">
+              {digest.tail.slice(0, -1).slice(-2).map((entry, idx) => {
+                const formatted = formatTailEntry(entry);
+                return (
+                  <li
+                    key={`${run.id}-tail-${entry.ts}-${idx}`}
+                    className="flex items-baseline gap-1.5 text-[10.5px] leading-[1.4] text-muted-foreground/70 line-clamp-1"
+                  >
+                    <span className="text-muted-foreground/45 uppercase tracking-[0.08em] shrink-0 w-12 truncate">
+                      {formatted.label}
+                    </span>
+                    <span className="truncate">{formatted.preview || "—"}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
       ) : (
-        <p className="text-[11px] italic text-muted-foreground/40">no recent output</p>
+        <p className="text-[11px] italic text-muted-foreground/40">
+          {isRunning ? "starting up…" : "no recent output"}
+        </p>
       )}
       <footer className="flex items-center gap-2 pt-0.5">
         <Link
@@ -294,14 +300,13 @@ export function LiveAgentsTray() {
             runs.map((run) => {
               const issue = run.issueId ? issueById.get(run.issueId) : undefined;
               const transcript = transcriptByRun.get(run.id) ?? [];
-              const lines = lastTranscriptLines(transcript, 3);
               return (
                 <AgentRunCard
                   key={run.id}
                   run={run}
                   issueIdentifier={issue?.identifier ?? null}
                   issueTitle={issue?.title ?? null}
-                  transcriptLines={lines}
+                  transcript={transcript}
                   basePath={basePath}
                 />
               );

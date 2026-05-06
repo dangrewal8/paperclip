@@ -31,6 +31,8 @@ export type RecentEntry =
       status: string;
       createdAt: string;
       summary?: string | null;
+      /** One-line snapshot of what the agent is currently doing (in-flight runs only). */
+      liveActivity?: string | null;
     };
 
 /**

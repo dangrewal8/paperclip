@@ -15,6 +15,10 @@ function truncate(text: string, max = TRUNCATE_AT): string {
   return `${trimmed.slice(0, max).trimEnd()}…`;
 }
 
+function isRunActive(status: string): boolean {
+  return status === "running" || status === "queued";
+}
+
 function renderEntryLine(entry: RecentEntry): string {
   switch (entry.kind) {
     case "activity":
@@ -22,8 +26,12 @@ function renderEntryLine(entry: RecentEntry): string {
     case "comment":
       return `${entry.authorName} commented: "${truncate(entry.body)}"`;
     case "run": {
-      const head = `${entry.agentName} run ${entry.status}`;
-      return entry.summary ? `${head}: ${truncate(entry.summary)}` : head;
+      const active = isRunActive(entry.status);
+      if (active && entry.liveActivity) {
+        return `${entry.agentName}: ${truncate(entry.liveActivity, 120)}`;
+      }
+      const head = `${entry.agentName} ${active ? "is " : ""}${entry.status}`;
+      return entry.summary ? `${head} — ${truncate(entry.summary)}` : head;
     }
   }
 }

@@ -17,6 +17,8 @@ import type { LiveRunForIssue } from "@/api/heartbeats";
 import { mergeRecentEntries, type RecentEntry } from "@/lib/recentEntry";
 import { buildCompanyUserLabelMap } from "@/lib/company-members";
 import { ChevronRight, X } from "lucide-react";
+import { useLiveRunTranscripts } from "@/components/transcript/useLiveRunTranscripts";
+import { extractRunProgress } from "@/lib/run-progress";
 
 function toIso(value: string | Date | null | undefined): string {
   if (!value) return "";
@@ -149,6 +151,28 @@ export function IssueDetailV2() {
     [issue, liveRuns],
   );
 
+  const activeIssueRuns = useMemo(
+    () => issueRuns.filter((r) => r.status === "running" || r.status === "queued"),
+    [issueRuns],
+  );
+
+  const { transcriptByRun: issueRunTranscripts } = useLiveRunTranscripts({
+    runs: activeIssueRuns,
+    companyId: cid ?? null,
+    maxChunksPerRun: 60,
+    enableRealtimeUpdates: false,
+  });
+
+  const liveActivityByRun = useMemo(() => {
+    const map = new Map<string, string | null>();
+    for (const run of activeIssueRuns) {
+      const transcript = issueRunTranscripts.get(run.id) ?? [];
+      const digest = extractRunProgress(transcript);
+      map.set(run.id, digest.currentActivity);
+    }
+    return map;
+  }, [activeIssueRuns, issueRunTranscripts]);
+
   const railRuns = useMemo(
     () =>
       issueRuns.map((r) => ({
@@ -198,10 +222,11 @@ export function IssueDetailV2() {
       status: r.status,
       createdAt: toIso(r.finishedAt ?? r.startedAt ?? r.createdAt),
       summary: r.nextAction ?? null,
+      liveActivity: liveActivityByRun.get(r.id) ?? null,
     }));
 
     return mergeRecentEntries([activityEntries, commentEntries, runEntries], 5);
-  }, [activity, comments, issueRuns, agentNameMap, userLabelMap]);
+  }, [activity, comments, issueRuns, agentNameMap, userLabelMap, liveActivityByRun]);
 
   const railApprovals = useMemo(
     () =>

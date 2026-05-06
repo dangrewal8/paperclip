@@ -34,10 +34,6 @@ vi.mock("./Identity", () => ({
   Identity: ({ name }: { name: string }) => <span>{name}</span>,
 }));
 
-vi.mock("./RunChatSurface", () => ({
-  RunChatSurface: () => <div>Run output</div>,
-}));
-
 vi.mock("./transcript/useLiveRunTranscripts", () => ({
   useLiveRunTranscripts: () => ({
     transcriptByRun: new Map(),
