@@ -2041,8 +2041,10 @@ const IssueChatComposer = forwardRef<IssueChatComposerHandle, IssueChatComposerP
   const [submitting, setSubmitting] = useState(false);
   const [attaching, setAttaching] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
+  const [isWindowDragOver, setIsWindowDragOver] = useState(false);
   const [composerAttachments, setComposerAttachments] = useState<ComposerAttachmentItem[]>([]);
   const dragDepthRef = useRef(0);
+  const windowDragDepthRef = useRef(0);
   const effectiveSuggestedAssigneeValue = suggestedAssigneeValue ?? currentAssigneeValue;
   const [reassignTarget, setReassignTarget] = useState(effectiveSuggestedAssigneeValue);
   const attachInputRef = useRef<HTMLInputElement | null>(null);
@@ -2264,8 +2266,83 @@ const IssueChatComposer = forwardRef<IssueChatComposerHandle, IssueChatComposerP
     evt.preventDefault();
     evt.stopPropagation();
     resetDragState();
+    // The window-level handler in the effect below also catches this drop and
+    // forwards files. Mark the native event so it can dedupe.
+    (evt.nativeEvent as DragEvent & { __paperclipComposerHandled?: boolean }).__paperclipComposerHandled = true;
     void handleDroppedFiles(evt.dataTransfer?.files);
   }
+
+  // Page-wide drag-drop into the active composer. Drops on the sidebar, body,
+  // or any other surface route into this composer's attachment pipeline so the
+  // operator never has to aim at the small reply box.
+  const handleDroppedFilesRef = useRef(handleDroppedFiles);
+  useEffect(() => {
+    handleDroppedFilesRef.current = handleDroppedFiles;
+  });
+
+  useEffect(() => {
+    if (!canAcceptFiles) return;
+    if (typeof window === "undefined") return;
+
+    type ComposerWindow = typeof window & { __paperclipActiveComposer__?: symbol };
+    const w = window as ComposerWindow;
+    const claim = Symbol("issue-chat-composer");
+    w.__paperclipActiveComposer__ = claim;
+
+    const isFileDrag = (e: DragEvent) =>
+      Array.from(e.dataTransfer?.types ?? []).includes("Files");
+    const stillActive = () => w.__paperclipActiveComposer__ === claim;
+
+    const onDragEnter = (e: DragEvent) => {
+      if (!stillActive() || !isFileDrag(e)) return;
+      e.preventDefault();
+      windowDragDepthRef.current += 1;
+      setIsWindowDragOver(true);
+    };
+    const onDragOver = (e: DragEvent) => {
+      if (!stillActive() || !isFileDrag(e)) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+    };
+    const onDragLeave = (e: DragEvent) => {
+      if (!stillActive() || !isFileDrag(e)) return;
+      windowDragDepthRef.current = Math.max(0, windowDragDepthRef.current - 1);
+      // If the cursor truly left the document (no relatedTarget) reset hard so
+      // we don't get stuck in an over-state when the user drags out and away.
+      if (!e.relatedTarget) windowDragDepthRef.current = 0;
+      if (windowDragDepthRef.current === 0) setIsWindowDragOver(false);
+    };
+    const onDrop = (e: DragEvent) => {
+      if (!stillActive() || !isFileDrag(e)) return;
+      const native = e as DragEvent & { __paperclipComposerHandled?: boolean };
+      windowDragDepthRef.current = 0;
+      setIsWindowDragOver(false);
+      if (native.__paperclipComposerHandled) return; // composer's React handler already processed it
+      e.preventDefault();
+      void handleDroppedFilesRef.current(e.dataTransfer?.files);
+    };
+    const onDragEnd = () => {
+      windowDragDepthRef.current = 0;
+      setIsWindowDragOver(false);
+    };
+
+    window.addEventListener("dragenter", onDragEnter);
+    window.addEventListener("dragover", onDragOver);
+    window.addEventListener("dragleave", onDragLeave);
+    window.addEventListener("drop", onDrop);
+    window.addEventListener("dragend", onDragEnd);
+
+    return () => {
+      if (w.__paperclipActiveComposer__ === claim) {
+        delete w.__paperclipActiveComposer__;
+      }
+      window.removeEventListener("dragenter", onDragEnter);
+      window.removeEventListener("dragover", onDragOver);
+      window.removeEventListener("dragleave", onDragLeave);
+      window.removeEventListener("drop", onDrop);
+      window.removeEventListener("dragend", onDragEnd);
+    };
+  }, [canAcceptFiles]);
 
   const canSubmit = !submitting && !!body.trim();
 
@@ -2283,13 +2360,31 @@ const IssueChatComposer = forwardRef<IssueChatComposerHandle, IssueChatComposerP
       data-testid="issue-chat-composer"
       className={cn(
         "relative rounded-md border border-border/70 bg-background/95 p-[15px] shadow-[0_-12px_28px_rgba(15,23,42,0.08)] backdrop-blur transition-[border-color,background-color,box-shadow] duration-150 supports-[backdrop-filter]:bg-background/85 dark:shadow-[0_-12px_28px_rgba(0,0,0,0.28)]",
-        isDragOver && "border-primary/45 bg-background shadow-[0_-12px_28px_rgba(15,23,42,0.08),0_0_0_1px_hsl(var(--primary)/0.16)]",
+        (isDragOver || isWindowDragOver) && "border-primary/45 bg-background shadow-[0_-12px_28px_rgba(15,23,42,0.08),0_0_0_1px_hsl(var(--primary)/0.16)]",
       )}
       onDragEnterCapture={handleFileDragEnter}
       onDragOverCapture={handleFileDragOver}
       onDragLeaveCapture={handleFileDragLeave}
       onDropCapture={handleFileDrop}
     >
+      {isWindowDragOver && canAcceptFiles && !isDragOver ? (
+        <div
+          data-testid="issue-chat-window-drop-overlay"
+          className="pointer-events-none fixed inset-0 z-50 flex items-end justify-center bg-foreground/5 px-6 pb-32 backdrop-blur-[1px] transition-opacity duration-150"
+        >
+          <div className="flex max-w-md items-center gap-3 rounded-lg border border-primary/40 bg-background/95 px-4 py-3 text-left shadow-xl ring-1 ring-primary/20">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/12 text-primary">
+              <Paperclip className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <div className="text-sm font-medium text-foreground">Drop anywhere to attach</div>
+              <div className="mt-0.5 text-xs leading-5 text-muted-foreground">
+                Images insert into your reply. Other files attach to this issue.
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
       {isDragOver && canAcceptFiles ? (
         <div
           data-testid="issue-chat-composer-drop-overlay"
