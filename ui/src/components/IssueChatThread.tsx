@@ -688,13 +688,17 @@ function IssueChatChainOfThought({
   message: ThreadMessage;
   cotParts: readonly IssueChatCoTPart[];
 }) {
-  const { agentMap } = useContext(IssueChatCtx);
+  const { agentMap, activeRunIds, onStopRun, stoppingRunId } = useContext(IssueChatCtx);
   const custom = message.metadata.custom as Record<string, unknown>;
   const runAgentId = typeof custom.runAgentId === "string" ? custom.runAgentId : null;
   const authorAgentId = typeof custom.authorAgentId === "string" ? custom.authorAgentId : null;
+  const runId = typeof custom.runId === "string" ? custom.runId : null;
+  const runStatus = typeof custom.runStatus === "string" ? custom.runStatus : null;
   const agentId = authorAgentId ?? runAgentId;
   const agentIcon = agentId ? agentMap?.get(agentId)?.icon : undefined;
   const isMessageRunning = message.role === "assistant" && message.status?.type === "running";
+  const canStopThisRun = canStopIssueChatRun({ runId, runStatus, activeRunIds });
+  const isStoppingThisRun = !!runId && stoppingRunId === runId;
 
   const myIndex = useMemo(
     () => findCoTSegmentIndex(message.content, cotParts),
@@ -741,37 +745,56 @@ function IssueChatChainOfThought({
 
   return (
     <div>
-      <button
-        type="button"
-        className="group flex w-full items-center gap-2.5 rounded-lg px-1 py-2 text-left transition-colors hover:bg-accent/5"
-        onClick={() => hasContent && setExpanded((v) => !v)}
-      >
-        <span className="inline-flex items-center gap-2 text-sm font-medium text-foreground/80">
-          {agentIcon ? (
-            <AgentIcon icon={agentIcon} className="h-4 w-4 shrink-0" />
-          ) : isActive ? (
-            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" />
-          ) : (
-            <span className="flex h-4 w-4 shrink-0 items-center justify-center">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400/55" />
-            </span>
-          )}
-          {isActive ? (
-            <span className="shimmer-text">{headerVerb}</span>
-          ) : (
-            headerVerb
-          )}
-        </span>
-        {headerSuffix ? (
-          <span className="text-xs text-muted-foreground/60">{headerSuffix}</span>
-        ) : null}
-        {toolSummary ? (
-          <span className="text-xs text-muted-foreground/40">· {toolSummary}</span>
+      <div className="group flex w-full items-center gap-2.5 rounded-lg px-1 py-2 transition-colors hover:bg-accent/5">
+        <button
+          type="button"
+          className="flex flex-1 items-center gap-2.5 text-left"
+          onClick={() => hasContent && setExpanded((v) => !v)}
+        >
+          <span className="inline-flex items-center gap-2 text-sm font-medium text-foreground/80">
+            {agentIcon ? (
+              <AgentIcon icon={agentIcon} className="h-4 w-4 shrink-0" />
+            ) : isActive ? (
+              <Loader2 className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" />
+            ) : (
+              <span className="flex h-4 w-4 shrink-0 items-center justify-center">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400/55" />
+              </span>
+            )}
+            {isActive ? (
+              <span className="shimmer-text">{headerVerb}</span>
+            ) : (
+              headerVerb
+            )}
+          </span>
+          {headerSuffix ? (
+            <span className="text-xs text-muted-foreground/60">{headerSuffix}</span>
+          ) : null}
+          {toolSummary ? (
+            <span className="text-xs text-muted-foreground/40">· {toolSummary}</span>
+          ) : null}
+        </button>
+        {isActive && canStopThisRun && onStopRun && runId ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            disabled={isStoppingThisRun}
+            onClick={(e) => {
+              e.stopPropagation();
+              void onStopRun(runId);
+            }}
+            className="h-6 shrink-0 gap-1 px-2 text-[11px] font-medium text-rose-600 hover:bg-rose-500/10 hover:text-rose-600 dark:text-rose-300 dark:hover:bg-rose-400/10 dark:hover:text-rose-200"
+            aria-label={isStoppingThisRun ? "Stopping run" : "Stop run"}
+          >
+            <Square className="h-3 w-3 fill-current" />
+            {isStoppingThisRun ? "Stopping…" : "Stop"}
+          </Button>
         ) : null}
         {hasContent ? (
-          <ChevronDown className={cn("ml-auto h-4 w-4 shrink-0 text-muted-foreground/50 transition-transform", expanded && "rotate-180")} />
+          <ChevronDown className={cn("ml-1 h-4 w-4 shrink-0 text-muted-foreground/50 transition-transform", expanded && "rotate-180")} />
         ) : null}
-      </button>
+      </div>
       {expanded && hasContent ? (
         <div className="space-y-1 py-1">
           {isActive ? (
